@@ -21,6 +21,7 @@ import WebIntegrations from "./pages/WebIntegrations";
 import WebAutomations from "./pages/WebAutomations";
 import Diagnostics from "./pages/Diagnostics";
 import SeoAnalysis from "./pages/SeoAnalysis";
+import Favorites from "./pages/Favorites";
 
 function Router() {
   return (
@@ -42,6 +43,7 @@ function Router() {
       <Route path={"/automations"} component={WebAutomations} />
       <Route path={"/diagnostics"} component={Diagnostics} />
       <Route path={"/seo-analysis"} component={SeoAnalysis} />
+      <Route path={"/favorites"} component={Favorites} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
     </Switch>

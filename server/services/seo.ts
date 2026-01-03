@@ -103,8 +103,8 @@ Basa tu análisis en conocimiento general de SEO y tendencias de búsqueda.`;
 
     const analysis = JSON.parse(typeof content === 'string' ? content : JSON.stringify(content));
 
-    // Generate trend data (simulated for now - in production would use Google Trends API)
-    const trendData = generateTrendData(analysis.trend);
+    // Get real trend data from Google Trends API (with fallback)
+    const trendData = await getRealTrendData(keyword);
 
     return {
       success: true,
@@ -260,10 +260,48 @@ Devuelve solo un array JSON de strings, sin explicaciones adicionales.`;
 }
 
 /**
- * Generate simulated trend data
- * In production, this would integrate with Google Trends API
+ * Get real trend data from Google Trends API
+ * Falls back to simulated data if API fails
  */
-function generateTrendData(trend: "rising" | "stable" | "falling"): Array<{ date: string; value: number }> {
+async function getRealTrendData(keyword: string): Promise<Array<{ date: string; value: number }>> {
+  try {
+    const googleTrends = await import("google-trends-api");
+    
+    const endDate = new Date();
+    const startDate = new Date();
+    startDate.setMonth(startDate.getMonth() - 12);
+
+    const result = await googleTrends.default.interestOverTime({
+      keyword: keyword,
+      startTime: startDate,
+      endTime: endDate,
+    });
+
+    const parsed = JSON.parse(result);
+    const timelineData = parsed?.default?.timelineData || [];
+
+    if (timelineData.length === 0) {
+      throw new Error("No trend data available");
+    }
+
+    // Transform Google Trends data to our format
+    const trendData = timelineData.map((point: any) => ({
+      date: new Date(parseInt(point.time) * 1000).toISOString().split('T')[0],
+      value: point.value[0] || 0,
+    }));
+
+    return trendData;
+  } catch (error) {
+    console.warn("[SEO] Failed to fetch real trend data, using fallback:", error);
+    // Fallback to simulated data
+    return generateSimulatedTrendData("stable");
+  }
+}
+
+/**
+ * Generate simulated trend data (fallback)
+ */
+function generateSimulatedTrendData(trend: "rising" | "stable" | "falling"): Array<{ date: string; value: number }> {
   const data: Array<{ date: string; value: number }> = [];
   const now = new Date();
   

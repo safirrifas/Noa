@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/sidebar";
 import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
-import { Bell, LayoutDashboard, LogOut, PanelLeft, Users } from "lucide-react";
+import { Bell, LayoutDashboard, LogOut, PanelLeft, Users, Heart } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
@@ -33,8 +33,8 @@ import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
 
 const menuItems = [
-  { icon: LayoutDashboard, label: "Page 1", path: "/" },
-  { icon: Users, label: "Page 2", path: "/some-path" },
+  { icon: LayoutDashboard, label: "Dashboard", path: "/" },
+  { icon: Heart, label: "Favoritos", path: "/favorites" },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";

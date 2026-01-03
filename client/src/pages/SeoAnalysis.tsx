@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Search, TrendingUp, TrendingDown, Minus, Target, Lightbulb, BarChart3, DollarSign } from "lucide-react";
+import { Loader2, Search, TrendingUp, TrendingDown, Minus, Target, Lightbulb, BarChart3, DollarSign, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { jsPDF } from "jspdf";
 
 export default function SeoAnalysis() {
   const { isAuthenticated } = useAuth();
@@ -61,6 +62,140 @@ export default function SeoAnalysis() {
       toast.error(`Error: ${error.message}`);
     },
   });
+
+  const handleExportPdf = async () => {
+    if (!selectedAnalysis || !selectedAnalysis.id) {
+      toast.error("No hay análisis seleccionado para exportar");
+      return;
+    }
+
+    try {
+      toast.info("Generando PDF...");
+      
+      const doc = new jsPDF();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const margin = 20;
+      let yPosition = margin;
+
+      // Título
+      doc.setFontSize(20);
+      doc.setFont("helvetica", "bold");
+      doc.text("REPORTE DE ANÁLISIS SEO", pageWidth / 2, yPosition, { align: "center" });
+      yPosition += 15;
+
+      // Palabra clave
+      doc.setFontSize(16);
+      doc.text(`Palabra Clave: ${selectedAnalysis.keyword}`, margin, yPosition);
+      yPosition += 10;
+
+      // Fecha
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Generado: ${new Date().toLocaleString('es')}`, margin, yPosition);
+      yPosition += 15;
+
+      // Métricas principales
+      doc.setFontSize(14);
+      doc.setFont("helvetica", "bold");
+      doc.text("MÉTRICAS PRINCIPALES", margin, yPosition);
+      yPosition += 8;
+
+      doc.setFontSize(11);
+      doc.setFont("helvetica", "normal");
+      const metrics = [
+        `Volumen de Búsqueda: ${selectedAnalysis.searchVolume?.toLocaleString() || 'N/A'} búsquedas/mes`,
+        `Competencia: ${selectedAnalysis.competition || 'N/A'}`,
+        `CPC Estimado: $${selectedAnalysis.cpc ? (selectedAnalysis.cpc / 100).toFixed(2) : 'N/A'}`,
+        `Tendencia: ${selectedAnalysis.trend || 'N/A'}`,
+      ];
+
+      if (selectedAnalysis.ranking) {
+        metrics.push(`Ranking Actual: Posición ${selectedAnalysis.ranking}`);
+      }
+
+      metrics.forEach(metric => {
+        doc.text(`• ${metric}`, margin + 5, yPosition);
+        yPosition += 6;
+      });
+      yPosition += 5;
+
+      // Métricas avanzadas
+      if (selectedAnalysis.metrics) {
+        doc.setFontSize(14);
+        doc.setFont("helvetica", "bold");
+        doc.text("MÉTRICAS AVANZADAS", margin, yPosition);
+        yPosition += 8;
+
+        doc.setFontSize(11);
+        doc.setFont("helvetica", "normal");
+        doc.text(`• Dificultad: ${selectedAnalysis.metrics.difficulty}/100`, margin + 5, yPosition);
+        yPosition += 6;
+        doc.text(`• Oportunidad: ${selectedAnalysis.metrics.opportunity}/100`, margin + 5, yPosition);
+        yPosition += 6;
+        doc.text(`• Intención de Búsqueda: ${selectedAnalysis.metrics.intent}`, margin + 5, yPosition);
+        yPosition += 10;
+      }
+
+      // Palabras clave relacionadas
+      if (selectedAnalysis.relatedKeywords && selectedAnalysis.relatedKeywords.length > 0) {
+        if (yPosition > pageHeight - 40) {
+          doc.addPage();
+          yPosition = margin;
+        }
+
+        doc.setFontSize(14);
+        doc.setFont("helvetica", "bold");
+        doc.text("PALABRAS CLAVE RELACIONADAS", margin, yPosition);
+        yPosition += 8;
+
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "normal");
+        selectedAnalysis.relatedKeywords.forEach((kw: string, i: number) => {
+          if (yPosition > pageHeight - 20) {
+            doc.addPage();
+            yPosition = margin;
+          }
+          doc.text(`${i + 1}. ${kw}`, margin + 5, yPosition);
+          yPosition += 5;
+        });
+        yPosition += 5;
+      }
+
+      // Recomendaciones
+      if (selectedAnalysis.suggestions && selectedAnalysis.suggestions.length > 0) {
+        if (yPosition > pageHeight - 40) {
+          doc.addPage();
+          yPosition = margin;
+        }
+
+        doc.setFontSize(14);
+        doc.setFont("helvetica", "bold");
+        doc.text("RECOMENDACIONES", margin, yPosition);
+        yPosition += 8;
+
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "normal");
+        selectedAnalysis.suggestions.forEach((suggestion: string, i: number) => {
+          if (yPosition > pageHeight - 30) {
+            doc.addPage();
+            yPosition = margin;
+          }
+          const lines = doc.splitTextToSize(`${i + 1}. ${suggestion}`, pageWidth - margin * 2 - 5);
+          doc.text(lines, margin + 5, yPosition);
+          yPosition += lines.length * 5 + 2;
+        });
+      }
+
+      // Guardar PDF
+      const fileName = `analisis-seo-${selectedAnalysis.keyword.replace(/\s+/g, '-')}-${new Date().getTime()}.pdf`;
+      doc.save(fileName);
+      toast.success("PDF generado exitosamente");
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      toast.error("Error al generar el PDF");
+    }
+  };
 
   const handleAnalyze = () => {
     if (!keyword.trim()) {
@@ -333,6 +468,18 @@ export default function SeoAnalysis() {
             </CardDescription>
           </CardHeader>
           <CardContent>
+            {selectedAnalysis && selectedAnalysis.id && (
+              <div className="mb-4">
+                <Button
+                  onClick={handleExportPdf}
+                  variant="outline"
+                  className="w-full"
+                >
+                  <Download className="mr-2 h-4 w-4" />
+                  Exportar a PDF
+                </Button>
+              </div>
+            )}
             {selectedAnalysis ? (
               <div className="space-y-6">
                 {selectedAnalysis.type === "comparison" ? (

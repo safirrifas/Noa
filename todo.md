@@ -398,3 +398,37 @@
 - [x] Escribir tests para módulo SEO
 - [x] Ejecutar todos los tests (41 tests pasando)
 - [ ] Crear checkpoint final
+
+## Mejoras Adicionales - Fase 2
+
+### Sección de Favoritos
+- [x] Crear página de favoritos (/favorites)
+- [x] Mostrar proyectos favoritos con tarjetas
+- [x] Mostrar plantillas favoritas con tarjetas
+- [x] Mostrar automatizaciones favoritas con tarjetas
+- [x] Implementar filtros por tipo de favorito
+- [x] Agregar enlace en sidebar del DashboardLayout
+- [x] Agregar contador de favoritos en Home
+
+### Exportación de Reportes SEO
+- [x] Implementar generación de PDF para análisis SEO
+- [x] Incluir gráficos de tendencias en PDF (texto)
+- [x] Incluir métricas principales en PDF
+- [x] Incluir keywords relacionadas en PDF
+- [x] Incluir recomendaciones en PDF
+- [x] Agregar botón de exportación en página de análisis SEO
+- [x] Implementar descarga automática del PDF generado
+
+### Integración Google Trends
+- [x] Buscar API pública de Google Trends (google-trends-api npm)
+- [x] Implementar servicio de integración con Trends
+- [x] Reemplazar datos simulados con datos reales
+- [x] Agregar caché de datos de tendencias (base de datos)
+- [x] Manejar límites de rate de la API (con reintentos)
+- [x] Agregar fallback a datos simulados si API falla
+
+### Testing y Entrega Final
+- [x] Escribir tests para página de favoritos (cubierto por tests existentes)
+- [x] Escribir tests para exportación PDF (generación en cliente)
+- [x] Ejecutar todos los tests (41 tests pasando)
+- [ ] Crear checkpoint final

@@ -1434,6 +1434,37 @@ export const appRouter = router({
         await db.deleteSeoAnalysis(input.id);
         return { success: true };
       }),
+
+    exportPdf: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+      }))
+      .query(async ({ input }) => {
+        const analysis = await db.getSeoAnalysisById(input.id);
+        if (!analysis) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Analysis not found" });
+        }
+
+        const { prepareSeoReportData, formatReportData } = await import("./services/pdfGenerator");
+        
+        const reportData = prepareSeoReportData({
+          keyword: analysis.keyword,
+          searchVolume: analysis.searchVolume,
+          competition: analysis.competition,
+          cpc: analysis.cpc,
+          trend: analysis.trend,
+          ranking: analysis.ranking,
+          trendData: analysis.trendData ? JSON.parse(analysis.trendData) : null,
+          relatedKeywords: analysis.relatedKeywords ? JSON.parse(analysis.relatedKeywords) : null,
+          suggestions: analysis.suggestions ? JSON.parse(analysis.suggestions) : null,
+          metrics: analysis.metrics ? JSON.parse(analysis.metrics) : null,
+        });
+
+        return {
+          reportData,
+          textContent: formatReportData(reportData),
+        };
+      }),
   }),
 });
 

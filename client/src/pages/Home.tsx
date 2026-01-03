@@ -13,6 +13,10 @@ export default function Home() {
     enabled: isAuthenticated,
   });
 
+  const { data: favorites = [] } = trpc.favorites.list.useQuery({}, {
+    enabled: isAuthenticated,
+  });
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -150,6 +154,25 @@ export default function Home() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-foreground">0</div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Favoritos
+              </CardTitle>
+              <Heart className="h-4 w-4 text-red-500" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-foreground">
+                {favorites.length}
+              </div>
+              <Link href="/favorites">
+                <p className="text-xs text-muted-foreground hover:text-primary cursor-pointer mt-1">
+                  Ver todos →
+                </p>
+              </Link>
             </CardContent>
           </Card>
         </div>
