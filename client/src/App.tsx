@@ -19,6 +19,8 @@ import Analytics from "./pages/Analytics";
 import SentimentAnalysis from "./pages/SentimentAnalysis";
 import WebIntegrations from "./pages/WebIntegrations";
 import WebAutomations from "./pages/WebAutomations";
+import Diagnostics from "./pages/Diagnostics";
+import SeoAnalysis from "./pages/SeoAnalysis";
 
 function Router() {
   return (
@@ -38,6 +40,8 @@ function Router() {
       <Route path={"/sentiment"} component={SentimentAnalysis} />
       <Route path={"/integrations"} component={WebIntegrations} />
       <Route path={"/automations"} component={WebAutomations} />
+      <Route path={"/diagnostics"} component={Diagnostics} />
+      <Route path={"/seo-analysis"} component={SeoAnalysis} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
     </Switch>

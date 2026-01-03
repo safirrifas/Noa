@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus, Eye, Copy, Trash2 } from "lucide-react";
+import { Loader2, Plus, Eye, Copy, Trash2, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -16,6 +16,38 @@ export default function Templates() {
   const { user, isAuthenticated } = useAuth();
   const [showDialog, setShowDialog] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const utils = trpc.useUtils();
+  
+  const { data: favorites = [] } = trpc.favorites.list.useQuery(
+    { itemType: "template" },
+    { enabled: isAuthenticated }
+  );
+  
+  const addFavoriteMutation = trpc.favorites.add.useMutation({
+    onSuccess: () => {
+      utils.favorites.list.invalidate();
+      toast.success("Agregado a favoritos");
+    },
+  });
+  
+  const removeFavoriteMutation = trpc.favorites.remove.useMutation({
+    onSuccess: () => {
+      utils.favorites.list.invalidate();
+      toast.success("Eliminado de favoritos");
+    },
+  });
+  
+  const isFavorite = (templateId: number) => {
+    return favorites.some(f => f.itemId === templateId);
+  };
+  
+  const toggleFavorite = (templateId: number) => {
+    if (isFavorite(templateId)) {
+      removeFavoriteMutation.mutate({ itemType: "template", itemId: templateId });
+    } else {
+      addFavoriteMutation.mutate({ itemType: "template", itemId: templateId });
+    }
+  };
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -307,8 +339,26 @@ export default function Templates() {
               {templatesQuery.data.map((template) => (
                 <Card key={template.id}>
                   <CardHeader>
-                    <CardTitle className="text-lg">{template.name}</CardTitle>
-                    <CardDescription className="capitalize">{template.category}</CardDescription>
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex-1">
+                        <CardTitle className="text-lg">{template.name}</CardTitle>
+                        <CardDescription className="capitalize">{template.category}</CardDescription>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => toggleFavorite(template.id)}
+                      >
+                        <Star
+                          className={`h-4 w-4 ${
+                            isFavorite(template.id)
+                              ? "fill-yellow-400 text-yellow-400"
+                              : "text-muted-foreground"
+                          }`}
+                        />
+                      </Button>
+                    </div>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     {template.description && (
@@ -363,8 +413,26 @@ export default function Templates() {
               {publicTemplatesQuery.data.map((template) => (
                 <Card key={template.id}>
                   <CardHeader>
-                    <CardTitle className="text-lg">{template.name}</CardTitle>
-                    <CardDescription className="capitalize">{template.category}</CardDescription>
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex-1">
+                        <CardTitle className="text-lg">{template.name}</CardTitle>
+                        <CardDescription className="capitalize">{template.category}</CardDescription>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => toggleFavorite(template.id)}
+                      >
+                        <Star
+                          className={`h-4 w-4 ${
+                            isFavorite(template.id)
+                              ? "fill-yellow-400 text-yellow-400"
+                              : "text-muted-foreground"
+                          }`}
+                        />
+                      </Button>
+                    </div>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     {template.description && (

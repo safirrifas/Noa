@@ -16,7 +16,8 @@ import {
   customTemplates, InsertCustomTemplate, CustomTemplate,
   notifications, InsertNotification, Notification,
   favorites, InsertFavorite, Favorite,
-  diagnostics, InsertDiagnostic, Diagnostic
+  diagnostics, InsertDiagnostic, Diagnostic,
+  seoAnalyses, InsertSeoAnalysis, SeoAnalysis
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -727,4 +728,68 @@ export async function updateDiagnostic(id: number, updates: Partial<InsertDiagno
   if (!db) throw new Error("Database not available");
 
   await db.update(diagnostics).set(updates).where(eq(diagnostics.id, id));
+}
+
+// ============ SEO ANALYSIS HELPERS ============
+
+export async function createSeoAnalysis(analysis: InsertSeoAnalysis): Promise<SeoAnalysis> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(seoAnalyses).values(analysis);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(seoAnalyses).where(eq(seoAnalyses.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created SEO analysis");
+  
+  return created[0];
+}
+
+export async function getSeoAnalysesByUserId(userId: number, projectId?: number): Promise<SeoAnalysis[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  if (projectId) {
+    return db.select().from(seoAnalyses)
+      .where(and(eq(seoAnalyses.userId, userId), eq(seoAnalyses.projectId, projectId)))
+      .orderBy(desc(seoAnalyses.createdAt));
+  }
+
+  return db.select().from(seoAnalyses)
+    .where(eq(seoAnalyses.userId, userId))
+    .orderBy(desc(seoAnalyses.createdAt));
+}
+
+export async function getSeoAnalysisById(id: number): Promise<SeoAnalysis | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db.select().from(seoAnalyses).where(eq(seoAnalyses.id, id)).limit(1);
+  return result[0];
+}
+
+export async function getSeoAnalysisByKeyword(userId: number, keyword: string): Promise<SeoAnalysis | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db.select().from(seoAnalyses)
+    .where(and(eq(seoAnalyses.userId, userId), eq(seoAnalyses.keyword, keyword)))
+    .orderBy(desc(seoAnalyses.createdAt))
+    .limit(1);
+  
+  return result[0];
+}
+
+export async function updateSeoAnalysis(id: number, updates: Partial<InsertSeoAnalysis>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(seoAnalyses).set(updates).where(eq(seoAnalyses.id, id));
+}
+
+export async function deleteSeoAnalysis(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.delete(seoAnalyses).where(eq(seoAnalyses.id, id));
 }

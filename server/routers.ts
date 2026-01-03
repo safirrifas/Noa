@@ -1334,6 +1334,107 @@ export const appRouter = router({
         return db.getDiagnosticById(input.id);
       }),
   }),
+
+  // ============ SEO ANALYSIS ROUTER ============
+  seo: router({
+    analyze: protectedProcedure
+      .input(z.object({
+        keyword: z.string().min(1).max(500),
+        targetUrl: z.string().optional(),
+        projectId: z.number().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const { analyzeKeyword } = await import("./services/seo");
+
+        // Create SEO analysis record
+        const analysis = await db.createSeoAnalysis({
+          userId: ctx.user.id,
+          projectId: input.projectId || null,
+          keyword: input.keyword,
+          status: "processing",
+        });
+
+        try {
+          const result = await analyzeKeyword(input.keyword, input.targetUrl);
+
+          if (!result.success) {
+            await db.updateSeoAnalysis(analysis.id, {
+              status: "failed",
+              errorMessage: result.error || "Analysis failed",
+            });
+            throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: result.error || "Analysis failed" });
+          }
+
+          await db.updateSeoAnalysis(analysis.id, {
+            status: "completed",
+            searchVolume: result.searchVolume || null,
+            competition: result.competition || null,
+            cpc: result.cpc || null,
+            trend: result.trend || null,
+            trendData: result.trendData ? JSON.stringify(result.trendData) : null,
+            ranking: result.ranking || null,
+            relatedKeywords: result.relatedKeywords ? JSON.stringify(result.relatedKeywords) : null,
+            suggestions: result.suggestions ? JSON.stringify(result.suggestions) : null,
+            metrics: result.metrics ? JSON.stringify(result.metrics) : null,
+          });
+
+          return {
+            id: analysis.id,
+            ...result,
+          };
+        } catch (error) {
+          await db.updateSeoAnalysis(analysis.id, {
+            status: "failed",
+            errorMessage: error instanceof Error ? error.message : "Unknown error",
+          });
+          throw error;
+        }
+      }),
+
+    compare: protectedProcedure
+      .input(z.object({
+        keywords: z.array(z.string()).min(1).max(10),
+      }))
+      .mutation(async ({ input }) => {
+        const { compareKeywords } = await import("./services/seo");
+        return compareKeywords(input.keywords);
+      }),
+
+    suggestions: protectedProcedure
+      .input(z.object({
+        seedKeyword: z.string().min(1),
+        count: z.number().min(1).max(20).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { getKeywordSuggestions } = await import("./services/seo");
+        return getKeywordSuggestions(input.seedKeyword, input.count);
+      }),
+
+    list: protectedProcedure
+      .input(z.object({
+        projectId: z.number().optional(),
+      }))
+      .query(async ({ input, ctx }) => {
+        return db.getSeoAnalysesByUserId(ctx.user.id, input.projectId);
+      }),
+
+    get: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+      }))
+      .query(async ({ input }) => {
+        return db.getSeoAnalysisById(input.id);
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        await db.deleteSeoAnalysis(input.id);
+        return { success: true };
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

@@ -3,7 +3,7 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
-import { FolderKanban, Plus, Loader2 } from "lucide-react";
+import { FolderKanban, Plus, Loader2, Star } from "lucide-react";
 import { Link } from "wouter";
 import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
@@ -13,6 +13,38 @@ export default function Projects() {
   const { data: projects, isLoading } = trpc.projects.list.useQuery(undefined, {
     enabled: isAuthenticated,
   });
+  const { data: favorites = [] } = trpc.favorites.list.useQuery(
+    { itemType: "project" },
+    { enabled: isAuthenticated }
+  );
+  const utils = trpc.useUtils();
+  
+  const addFavoriteMutation = trpc.favorites.add.useMutation({
+    onSuccess: () => {
+      utils.favorites.list.invalidate();
+    },
+  });
+  
+  const removeFavoriteMutation = trpc.favorites.remove.useMutation({
+    onSuccess: () => {
+      utils.favorites.list.invalidate();
+    },
+  });
+  
+  const isFavorite = (projectId: number) => {
+    return favorites.some(f => f.itemId === projectId);
+  };
+  
+  const toggleFavorite = (e: React.MouseEvent, projectId: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    if (isFavorite(projectId)) {
+      removeFavoriteMutation.mutate({ itemType: "project", itemId: projectId });
+    } else {
+      addFavoriteMutation.mutate({ itemType: "project", itemId: projectId });
+    }
+  };
 
   return (
     <DashboardLayout>
@@ -44,7 +76,22 @@ export default function Projects() {
                   <CardHeader>
                     <div className="flex items-start justify-between">
                       <FolderKanban className="h-8 w-8 text-primary mb-2" />
-                      <span className={`px-2 py-1 text-xs rounded-full ${
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 -mt-1"
+                          onClick={(e) => toggleFavorite(e, project.id)}
+                        >
+                          <Star
+                            className={`h-4 w-4 ${
+                              isFavorite(project.id)
+                                ? "fill-yellow-400 text-yellow-400"
+                                : "text-muted-foreground"
+                            }`}
+                          />
+                        </Button>
+                        <span className={`px-2 py-1 text-xs rounded-full ${
                         project.status === "active"
                           ? "bg-primary/10 text-primary"
                           : project.status === "completed"
@@ -53,6 +100,7 @@ export default function Projects() {
                       }`}>
                         {project.status === "active" ? "Activo" : project.status === "completed" ? "Completado" : "Archivado"}
                       </span>
+                      </div>
                     </div>
                     <CardTitle className="text-foreground group-hover:text-primary transition-colors">
                       {project.name}

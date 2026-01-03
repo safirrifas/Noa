@@ -1,0 +1,20 @@
+CREATE TABLE `seo_analyses` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`userId` int NOT NULL,
+	`projectId` int,
+	`keyword` varchar(500) NOT NULL,
+	`searchVolume` int,
+	`competition` enum('low','medium','high'),
+	`cpc` int,
+	`trend` enum('rising','stable','falling'),
+	`trendData` text,
+	`ranking` int,
+	`relatedKeywords` text,
+	`suggestions` text,
+	`metrics` text,
+	`status` enum('pending','processing','completed','failed') NOT NULL DEFAULT 'pending',
+	`errorMessage` text,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `seo_analyses_id` PRIMARY KEY(`id`)
+);

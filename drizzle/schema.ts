@@ -318,3 +318,29 @@ export const voiceRecognitions = mysqlTable("voiceRecognitions", {
 
 export type VoiceRecognition = typeof voiceRecognitions.$inferSelect;
 export type InsertVoiceRecognition = typeof voiceRecognitions.$inferInsert;
+
+/**
+ * SEO Analysis table - stores keyword analysis and search trends
+ */
+export const seoAnalyses = mysqlTable("seo_analyses", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  projectId: int("projectId"),
+  keyword: varchar("keyword", { length: 500 }).notNull(),
+  searchVolume: int("searchVolume"), // Monthly search volume
+  competition: mysqlEnum("competition", ["low", "medium", "high"]),
+  cpc: int("cpc"), // Cost per click in cents
+  trend: mysqlEnum("trend", ["rising", "stable", "falling"]),
+  trendData: text("trendData"), // JSON: [{date, value}]
+  ranking: int("ranking"), // Current ranking position (1-100+)
+  relatedKeywords: text("relatedKeywords"), // JSON: [keyword1, keyword2, ...]
+  suggestions: text("suggestions"), // JSON: AI-generated suggestions
+  metrics: text("metrics"), // JSON: Additional SEO metrics
+  status: mysqlEnum("status", ["pending", "processing", "completed", "failed"]).default("pending").notNull(),
+  errorMessage: text("errorMessage"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type SeoAnalysis = typeof seoAnalyses.$inferSelect;
+export type InsertSeoAnalysis = typeof seoAnalyses.$inferInsert;

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getLoginUrl } from "@/const";
 import { trpc } from "@/lib/trpc";
-import { Bot, Code, Database, FileText, Sparkles, FolderKanban, Mic, Image, Download, Heart, Globe, Zap, BarChart, FileCode } from "lucide-react";
+import { Bot, Code, Database, FileText, Sparkles, FolderKanban, Mic, Image, Download, Heart, Globe, Zap, BarChart, FileCode, Activity } from "lucide-react";
 import { Link } from "wouter";
 
 export default function Home() {
@@ -183,6 +183,18 @@ export default function Home() {
                 <Link href="/chat">
                   <Bot className="mr-2 h-4 w-4" />
                   Abrir Chat IA
+                </Link>
+              </Button>
+              <Button asChild className="w-full justify-start" variant="outline">
+                <Link href="/diagnostics">
+                  <Activity className="mr-2 h-4 w-4" />
+                  Diagnósticos del Sistema
+                </Link>
+              </Button>
+              <Button asChild className="w-full justify-start" variant="outline">
+                <Link href="/seo-analysis">
+                  <BarChart className="mr-2 h-4 w-4" />
+                  Análisis SEO
                 </Link>
               </Button>
               <Button asChild className="w-full justify-start" variant="outline">

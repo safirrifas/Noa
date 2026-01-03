@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus, Play, Trash2, Image as ImageIcon } from "lucide-react";
+import { Loader2, Plus, Play, Trash2, Image as ImageIcon, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
@@ -25,6 +25,39 @@ export default function WebAutomations() {
   const [url, setUrl] = useState("");
   const [actions, setActions] = useState<WebAction[]>([]);
   const [selectedAutomation, setSelectedAutomation] = useState<any>(null);
+  const utils = trpc.useUtils();
+  
+  const { data: favorites = [] } = trpc.favorites.list.useQuery(
+    { itemType: "automation" },
+    { enabled: isAuthenticated }
+  );
+  
+  const addFavoriteMutation = trpc.favorites.add.useMutation({
+    onSuccess: () => {
+      utils.favorites.list.invalidate();
+      toast.success("Agregado a favoritos");
+    },
+  });
+  
+  const removeFavoriteMutation = trpc.favorites.remove.useMutation({
+    onSuccess: () => {
+      utils.favorites.list.invalidate();
+      toast.success("Eliminado de favoritos");
+    },
+  });
+  
+  const isFavorite = (automationId: number) => {
+    return favorites.some(f => f.itemId === automationId);
+  };
+  
+  const toggleFavorite = (e: React.MouseEvent, automationId: number) => {
+    e.stopPropagation();
+    if (isFavorite(automationId)) {
+      removeFavoriteMutation.mutate({ itemType: "automation", itemId: automationId });
+    } else {
+      addFavoriteMutation.mutate({ itemType: "automation", itemId: automationId });
+    }
+  };
 
   // Current action being added
   const [actionType, setActionType] = useState<WebAction["type"]>("navigate");
@@ -353,6 +386,20 @@ export default function WebAutomations() {
                       <p className="text-sm text-muted-foreground">{automation.url}</p>
                     </div>
                     <div className="flex items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={(e) => toggleFavorite(e, automation.id)}
+                      >
+                        <Star
+                          className={`h-4 w-4 ${
+                            isFavorite(automation.id)
+                              ? "fill-yellow-400 text-yellow-400"
+                              : "text-muted-foreground"
+                          }`}
+                        />
+                      </Button>
                       <span
                         className={`px-2 py-1 rounded text-xs font-medium ${
                           automation.status === "completed"

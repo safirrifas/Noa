@@ -50,6 +50,13 @@
       "when": 1767456309267,
       "tag": "0006_fair_the_renegades",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1767460604246,
+      "tag": "0007_fluffy_lucky_pierre",
+      "breakpoints": true
     }
   ]
 }

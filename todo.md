@@ -340,3 +340,61 @@
 ### Testing
 - [ ] Escribir tests para módulos de diagnóstico
 - [ ] Crear checkpoint final
+
+
+## Interfaces de Usuario Pendientes - Sprint Actual
+
+### Centro de Notificaciones
+- [x] Implementar centro de notificaciones en header
+- [x] Agregar badge de contador de notificaciones no leídas
+- [x] Crear dropdown con lista de notificaciones
+- [x] Implementar marcado de leído/no leído
+- [x] Agregar botón de "marcar todas como leídas"
+
+### Sistema de Favoritos UI
+- [x] Agregar botón de favorito (estrella) en tarjetas de proyectos
+- [x] Agregar botón de favorito en tarjetas de plantillas
+- [x] Agregar botón de favorito en tarjetas de automatizaciones
+- [x] Implementar toggle de favorito con feedback visual
+- [ ] Crear sección de favoritos en dashboard
+
+### Interfaz de Diagnósticos
+- [x] Crear página de diagnósticos (/diagnostics)
+- [x] Implementar formulario de selección de tipo de diagnóstico
+- [x] Agregar formulario específico para diagnóstico de sitio web
+- [x] Agregar formulario específico para diagnóstico de aplicación
+- [x] Mostrar resultados con score de salud (0-100)
+- [x] Visualizar issues por severidad (crítico, alto, medio, bajo)
+- [x] Mostrar recomendaciones generadas por IA
+- [x] Agregar historial de diagnósticos ejecutados
+- [x] Agregar enlace en Home y DashboardLayout
+
+## Módulo SEO/NOAA - Análisis de Palabras Clave
+
+### Base de Datos y Backend
+- [x] Crear tabla de análisis SEO en base de datos
+- [x] Implementar helpers de base de datos para SEO
+- [x] Crear router tRPC para análisis SEO
+- [x] Integrar API de Google Trends para tendencias de búsqueda (simulado con IA)
+- [x] Integrar API de búsqueda para análisis de posicionamiento (IA)
+- [x] Implementar análisis de palabras clave con IA
+- [x] Implementar cálculo de métricas SEO (volumen, competencia, CPC)
+- [x] Implementar análisis de tendencias temporales
+- [x] Implementar sugerencias de palabras clave relacionadas
+
+### Interfaz de Usuario SEO
+- [x] Crear página de análisis SEO (/seo-analysis)
+- [x] Implementar formulario de entrada de palabras clave
+- [x] Mostrar métricas de posicionamiento
+- [x] Visualizar tendencias de búsqueda con gráficos
+- [x] Mostrar análisis de competencia
+- [x] Agregar sugerencias de palabras clave relacionadas
+- [x] Implementar comparativa de múltiples keywords
+- [ ] Agregar exportación de reportes SEO
+- [x] Agregar enlace en Home y DashboardLayout
+
+### Testing y Entrega
+- [x] Escribir tests para funcionalidades de UI
+- [x] Escribir tests para módulo SEO
+- [x] Ejecutar todos los tests (41 tests pasando)
+- [ ] Crear checkpoint final
