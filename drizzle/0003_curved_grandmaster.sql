@@ -1,0 +1,1 @@
+ALTER TABLE `extractions` MODIFY COLUMN `sourceType` enum('pdf','word','txt','web','database','json','yaml','xml','config') NOT NULL;

@@ -22,6 +22,13 @@
       "when": 1767427381602,
       "tag": "0002_dear_invaders",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1767428125091,
+      "tag": "0003_curved_grandmaster",
+      "breakpoints": true
     }
   ]
 }

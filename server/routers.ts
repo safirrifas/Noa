@@ -6,6 +6,9 @@ import { z } from "zod";
 import * as db from "./db";
 import { invokeLLM, type Message } from "./_core/llm";
 import { TRPCError } from "@trpc/server";
+import { extractContent } from "./extractors";
+import * as generators from "./generators";
+import { exportProject } from "./exporter";
 
 export const appRouter = router({
   system: systemRouter,
@@ -197,6 +200,73 @@ export const appRouter = router({
         });
         return { success: true };
       }),
+
+    extract: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        sourceType: z.enum(["pdf", "word", "txt", "web", "json", "yaml", "xml", "config"]),
+        sourceUrl: z.string().optional(),
+        sourceContent: z.string().optional(),
+        fileName: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        // Create extraction record
+        const extraction = await db.createExtraction({
+          projectId: input.projectId,
+          userId: ctx.user.id,
+          sourceType: input.sourceType,
+          sourceUrl: input.sourceUrl,
+          sourceFileName: input.fileName,
+          status: "processing",
+        });
+
+        try {
+          // Perform extraction
+          let extractedData = "";
+          let extractionMetadata: Record<string, unknown> = {};
+
+          if (input.sourceType === "web" && input.sourceUrl) {
+            const result = await extractContent("", "web", { url: input.sourceUrl });
+            if (result.success) {
+              extractedData = result.text;
+              extractionMetadata = result.metadata || {};
+            } else {
+              throw new Error(result.error || "Error en extracción web");
+            }
+          } else if (input.sourceContent) {
+            const result = await extractContent(input.sourceContent, input.sourceType as any);
+            if (result.success) {
+              extractedData = result.text;
+              extractionMetadata = result.metadata || {};
+            } else {
+              throw new Error(result.error || "Error en extracción");
+            }
+          } else {
+            throw new Error("Se requiere sourceUrl o sourceContent");
+          }
+
+          // Update with results
+          await db.updateExtraction(extraction.id, {
+            extractedContent: extractedData,
+            status: "completed",
+            completedAt: new Date(),
+            metadata: extractionMetadata,
+          });
+
+          return {
+            id: extraction.id,
+            extractedContent: extractedData,
+            metadata: extractionMetadata,
+          };
+        } catch (error) {
+          await db.updateExtraction(extraction.id, {
+            status: "failed",
+            errorMessage: error instanceof Error ? error.message : "Error desconocido",
+            completedAt: new Date(),
+          });
+          throw error;
+        }
+      }),
   }),
 
   // ============ GENERATION ROUTER ============
@@ -314,6 +384,104 @@ export const appRouter = router({
           });
         }
       }),
+
+    quickGenerate: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        type: z.enum(["env", "react-config", "vue-config", "server-config", "python-code", "js-code", "rest-api"]),
+        name: z.string(),
+        options: z.record(z.string(), z.unknown()).optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const project = await db.getProjectById(input.projectId);
+        if (!project) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Proyecto no encontrado" });
+        }
+        if (project.userId !== ctx.user.id && ctx.user.role !== "admin") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permiso" });
+        }
+
+        let result: generators.GeneratorResult;
+        const options = input.options || {};
+
+        switch (input.type) {
+          case "env":
+            result = generators.generateEnvFile(options as Record<string, string>);
+            break;
+          
+          case "react-config":
+            result = generators.generateReactConfig(options as any);
+            break;
+          
+          case "vue-config":
+            result = generators.generateVueConfig(options as any);
+            break;
+          
+          case "server-config":
+            result = generators.generateServerConfig(options as any);
+            break;
+          
+          case "python-code":
+            result = generators.generatePythonCode({
+              type: (options.codeType as any) || "script",
+              name: input.name,
+              description: options.description as string,
+            });
+            break;
+          
+          case "js-code":
+            result = generators.generateJavaScriptCode({
+              type: (options.codeType as any) || "function",
+              name: input.name,
+              typescript: options.typescript as boolean,
+              framework: (options.framework as any) || "none",
+            });
+            break;
+          
+          case "rest-api":
+            result = generators.generateRESTAPI({
+              name: input.name,
+              endpoints: (options.endpoints as any) || [],
+              typescript: options.typescript as boolean,
+            });
+            break;
+          
+          default:
+            throw new Error("Tipo de generación no soportado");
+        }
+
+        if (!result.success) {
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: result.error });
+        }
+
+        // Map type to database enum
+        const typeMap: Record<string, string> = {
+          "env": "config_env",
+          "react-config": "config_react",
+          "vue-config": "config_vue",
+          "server-config": "config_server",
+          "python-code": "code_python",
+          "js-code": "code_javascript",
+          "rest-api": "api_rest",
+        };
+
+        // Save to database
+        const generation = await db.createGeneration({
+          projectId: input.projectId,
+          userId: ctx.user.id,
+          generationType: typeMap[input.type] as any,
+          prompt: `Quick generate: ${input.type} - ${input.name}`,
+          language: result.language,
+          generatedContent: result.content,
+          status: "completed",
+          completedAt: new Date(),
+        });
+
+        return {
+          ...generation,
+          fileName: result.fileName,
+        };
+      }),
   }),
 
   // ============ TEMPLATE ROUTER ============
@@ -386,16 +554,51 @@ export const appRouter = router({
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
-        const template = await db.getTemplateById(input.id);
-        if (!template) {
-          throw new TRPCError({ code: "NOT_FOUND", message: "Plantilla no encontrada" });
+        const project = await db.getProjectById(input.id);
+        if (!project) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Proyecto no encontrado" });
         }
-        if (template.userId !== ctx.user.id && ctx.user.role !== "admin") {
+        if (project.userId !== ctx.user.id && ctx.user.role !== "admin") {
           throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permiso" });
         }
 
-        await db.deleteTemplate(input.id);
+        await db.deleteProject(input.id);
         return { success: true };
+      }),
+
+    export: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        format: z.enum(["json", "zip"]),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const project = await db.getProjectById(input.id);
+        if (!project) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Proyecto no encontrado" });
+        }
+        if (project.userId !== ctx.user.id && ctx.user.role !== "admin") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permiso" });
+        }
+
+        const result = await exportProject(input.id, input.format);
+        
+        if (!result.success) {
+          throw new TRPCError({ 
+            code: "INTERNAL_SERVER_ERROR", 
+            message: result.error || "Error al exportar proyecto" 
+          });
+        }
+
+        // Convert data to base64 for transmission
+        const base64Data = result.data instanceof Buffer 
+          ? result.data.toString("base64")
+          : Buffer.from(result.data || "").toString("base64");
+
+        return {
+          fileName: result.fileName,
+          mimeType: result.mimeType,
+          data: base64Data,
+        };
       }),
   }),
 

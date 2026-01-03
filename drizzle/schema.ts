@@ -43,7 +43,7 @@ export const extractions = mysqlTable("extractions", {
   id: int("id").autoincrement().primaryKey(),
   projectId: int("projectId").notNull(),
   userId: int("userId").notNull(),
-  sourceType: mysqlEnum("sourceType", ["pdf", "word", "txt", "web", "database", "json", "yaml", "xml"]).notNull(),
+  sourceType: mysqlEnum("sourceType", ["pdf", "word", "txt", "web", "database", "json", "yaml", "xml", "config"]).notNull(),
   sourceUrl: text("sourceUrl"),
   sourceFileName: varchar("sourceFileName", { length: 255 }),
   extractedContent: text("extractedContent"),

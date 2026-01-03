@@ -109,7 +109,7 @@ describe("voice recognition router", () => {
       // Expected to fail without valid audio or in test environment
       expect(error).toBeDefined();
     }
-  });
+  }, 10000); // 10 second timeout for API call
 
   it("should get voice recognitions by project", async () => {
     const ctx = createAuthContext();
