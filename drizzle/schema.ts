@@ -134,3 +134,49 @@ export const projectVersions = mysqlTable("projectVersions", {
 
 export type ProjectVersion = typeof projectVersions.$inferSelect;
 export type InsertProjectVersion = typeof projectVersions.$inferInsert;
+
+/**
+ * Image recognition table - stores image analysis results
+ */
+export const imageRecognitions = mysqlTable("imageRecognitions", {
+  id: int("id").autoincrement().primaryKey(),
+  projectId: int("projectId"),
+  userId: int("userId").notNull(),
+  imageUrl: text("imageUrl").notNull(),
+  imageKey: varchar("imageKey", { length: 500 }).notNull(),
+  fileName: varchar("fileName", { length: 255 }),
+  description: text("description"),
+  extractedText: text("extractedText"),
+  labels: json("labels").$type<string[]>(),
+  metadata: json("metadata").$type<Record<string, unknown>>(),
+  status: mysqlEnum("status", ["pending", "processing", "completed", "failed"]).default("pending").notNull(),
+  errorMessage: text("errorMessage"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  completedAt: timestamp("completedAt"),
+});
+
+export type ImageRecognition = typeof imageRecognitions.$inferSelect;
+export type InsertImageRecognition = typeof imageRecognitions.$inferInsert;
+
+/**
+ * Voice recognition table - stores audio transcriptions
+ */
+export const voiceRecognitions = mysqlTable("voiceRecognitions", {
+  id: int("id").autoincrement().primaryKey(),
+  projectId: int("projectId"),
+  userId: int("userId").notNull(),
+  audioUrl: text("audioUrl").notNull(),
+  audioKey: varchar("audioKey", { length: 500 }).notNull(),
+  fileName: varchar("fileName", { length: 255 }),
+  transcription: text("transcription"),
+  language: varchar("language", { length: 10 }),
+  duration: int("duration"),
+  metadata: json("metadata").$type<Record<string, unknown>>(),
+  status: mysqlEnum("status", ["pending", "processing", "completed", "failed"]).default("pending").notNull(),
+  errorMessage: text("errorMessage"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  completedAt: timestamp("completedAt"),
+});
+
+export type VoiceRecognition = typeof voiceRecognitions.$inferSelect;
+export type InsertVoiceRecognition = typeof voiceRecognitions.$inferInsert;

@@ -477,6 +477,156 @@ export const appRouter = router({
         }
       }),
   }),
+
+  // ============ VOICE RECOGNITION ROUTER ============
+  voice: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return db.getVoiceRecognitionsByUserId(ctx.user.id);
+    }),
+    byProject: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .query(async ({ input }) => {
+        return db.getVoiceRecognitionsByProjectId(input.projectId);
+      }),
+    transcribe: protectedProcedure
+      .input(
+        z.object({
+          audioUrl: z.string().url(),
+          fileName: z.string().optional(),
+          projectId: z.number().optional(),
+          language: z.string().optional(),
+        })
+      )
+      .mutation(async ({ ctx, input }) => {
+        // Create initial record
+        const recognition = await db.createVoiceRecognition({
+          userId: ctx.user.id,
+          projectId: input.projectId,
+          audioUrl: input.audioUrl,
+          audioKey: input.audioUrl.split("/").pop() || "",
+          fileName: input.fileName,
+          status: "processing",
+        });
+
+        try {
+          // Call Whisper API via transcribeAudio helper
+          const { transcribeAudio } = await import("./_core/voiceTranscription");
+          const result = await transcribeAudio({
+            audioUrl: input.audioUrl,
+            language: input.language,
+          });
+
+          // Check if it's an error
+          if ('error' in result) {
+            throw new Error(result.error);
+          }
+
+          // Update with transcription
+          await db.updateVoiceRecognition(recognition.id, {
+            transcription: result.text,
+            language: result.language,
+            status: "completed",
+            completedAt: new Date(),
+            metadata: { segments: result.segments },
+          });
+
+          return {
+            id: recognition.id,
+            transcription: result.text,
+            language: result.language,
+          };
+        } catch (error) {
+          await db.updateVoiceRecognition(recognition.id, {
+            status: "failed",
+            errorMessage: error instanceof Error ? error.message : "Unknown error",
+            completedAt: new Date(),
+          });
+          throw error;
+        }
+      }),
+  }),
+
+  // ============ IMAGE RECOGNITION ROUTER ============
+  image: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return db.getImageRecognitionsByUserId(ctx.user.id);
+    }),
+    byProject: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .query(async ({ input }) => {
+        return db.getImageRecognitionsByProjectId(input.projectId);
+      }),
+    analyze: protectedProcedure
+      .input(
+        z.object({
+          imageUrl: z.string().url(),
+          fileName: z.string().optional(),
+          projectId: z.number().optional(),
+          extractText: z.boolean().default(true),
+        })
+      )
+      .mutation(async ({ ctx, input }) => {
+        // Create initial record
+        const recognition = await db.createImageRecognition({
+          userId: ctx.user.id,
+          projectId: input.projectId,
+          imageUrl: input.imageUrl,
+          imageKey: input.imageUrl.split("/").pop() || "",
+          fileName: input.fileName,
+          status: "processing",
+        });
+
+        try {
+          // Call OpenAI Vision API
+          const prompt = input.extractText
+            ? "Describe esta imagen en detalle y extrae todo el texto visible."
+            : "Describe esta imagen en detalle.";
+
+          const response = await invokeLLM({
+            messages: [
+              {
+                role: "user",
+                content: [
+                  { type: "text", text: prompt },
+                  { type: "image_url", image_url: { url: input.imageUrl } },
+                ],
+              },
+            ],
+          });
+
+          const content = response.choices[0]?.message?.content;
+          const description = typeof content === "string" ? content : "";
+
+          // Extract text if requested
+          let extractedText = "";
+          if (input.extractText && description) {
+            const textMatch = description.match(/texto[:\s]+([^\n]+)/i);
+            extractedText = textMatch ? textMatch[1] : "";
+          }
+
+          // Update with results
+          await db.updateImageRecognition(recognition.id, {
+            description,
+            extractedText: extractedText || null,
+            status: "completed",
+            completedAt: new Date(),
+          });
+
+          return {
+            id: recognition.id,
+            description,
+            extractedText,
+          };
+        } catch (error) {
+          await db.updateImageRecognition(recognition.id, {
+            status: "failed",
+            errorMessage: error instanceof Error ? error.message : "Unknown error",
+            completedAt: new Date(),
+          });
+          throw error;
+        }
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

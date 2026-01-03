@@ -12,6 +12,8 @@ import Extractions from "./pages/Extractions";
 import Generations from "./pages/Generations";
 import Templates from "./pages/Templates";
 import Chat from "./pages/Chat";
+import VoiceRecognition from "./pages/VoiceRecognition";
+import ImageRecognition from "./pages/ImageRecognition";
 
 function Router() {
   return (
@@ -24,6 +26,8 @@ function Router() {
       <Route path={"/generations"} component={Generations} />
       <Route path={"/templates"} component={Templates} />
       <Route path={"/chat"} component={Chat} />
+      <Route path={"/voice"} component={VoiceRecognition} />
+      <Route path={"/image"} component={ImageRecognition} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
     </Switch>

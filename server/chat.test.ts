@@ -40,7 +40,7 @@ describe("chat router", () => {
     expect(response.message).toBeDefined();
     expect(typeof response.message).toBe("string");
     expect(response.message.length).toBeGreaterThan(0);
-  });
+  }, 10000); // 10 second timeout for LLM API call
 
   it("should retrieve chat history", async () => {
     const ctx = createAuthContext();

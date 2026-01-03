@@ -15,6 +15,13 @@
       "when": 1767426432432,
       "tag": "0001_odd_iron_fist",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1767427381602,
+      "tag": "0002_dear_invaders",
+      "breakpoints": true
     }
   ]
 }

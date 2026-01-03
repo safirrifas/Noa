@@ -91,3 +91,26 @@
 - [x] Optimizar rendimiento
 - [ ] Crear checkpoint final
 - [x] Preparar documentación de entrega
+
+## Reconocimiento de Imagen
+- [x] Actualizar esquema de base de datos para archivos de imagen
+- [x] Implementar router de análisis de imágenes
+- [x] Integrar OpenAI Vision API para descripción de imágenes
+- [x] Implementar extracción de texto (OCR) desde imágenes
+- [x] Crear interfaz de subida de imágenes
+- [x] Mostrar resultados de análisis en UI
+- [x] Guardar imágenes en S3
+
+## Reconocimiento de Voz
+- [x] Actualizar esquema de base de datos para archivos de audio
+- [x] Implementar router de transcripción de voz
+- [x] Integrar Whisper API para transcripción
+- [x] Crear interfaz de grabación de audio desde navegador
+- [x] Implementar subida de archivos de audio
+- [x] Mostrar transcripciones en UI
+- [x] Guardar audios en S3
+
+## Testing y Entrega
+- [x] Escribir tests para reconocimiento de imagen
+- [x] Escribir tests para reconocimiento de voz
+- [ ] Crear checkpoint final con nuevas funcionalidades

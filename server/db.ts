@@ -7,7 +7,9 @@ import {
   generations, InsertGeneration, Generation,
   templates, InsertTemplate, Template,
   chatHistory, InsertChatHistory, ChatHistory,
-  projectVersions, InsertProjectVersion, ProjectVersion
+  projectVersions, InsertProjectVersion, ProjectVersion,
+  imageRecognitions, InsertImageRecognition, ImageRecognition,
+  voiceRecognitions, InsertVoiceRecognition, VoiceRecognition
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -323,4 +325,76 @@ export async function getProjectVersions(projectId: number): Promise<ProjectVers
   if (!db) return [];
 
   return db.select().from(projectVersions).where(eq(projectVersions.projectId, projectId)).orderBy(desc(projectVersions.versionNumber));
+}
+
+// ============ IMAGE RECOGNITION HELPERS ============
+
+export async function createImageRecognition(recognition: InsertImageRecognition): Promise<ImageRecognition> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(imageRecognitions).values(recognition);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(imageRecognitions).where(eq(imageRecognitions.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created image recognition");
+  
+  return created[0];
+}
+
+export async function getImageRecognitionsByUserId(userId: number): Promise<ImageRecognition[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  return db.select().from(imageRecognitions).where(eq(imageRecognitions.userId, userId)).orderBy(desc(imageRecognitions.createdAt));
+}
+
+export async function getImageRecognitionsByProjectId(projectId: number): Promise<ImageRecognition[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  return db.select().from(imageRecognitions).where(eq(imageRecognitions.projectId, projectId)).orderBy(desc(imageRecognitions.createdAt));
+}
+
+export async function updateImageRecognition(recognitionId: number, updates: Partial<InsertImageRecognition>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(imageRecognitions).set(updates).where(eq(imageRecognitions.id, recognitionId));
+}
+
+// ============ VOICE RECOGNITION HELPERS ============
+
+export async function createVoiceRecognition(recognition: InsertVoiceRecognition): Promise<VoiceRecognition> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(voiceRecognitions).values(recognition);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(voiceRecognitions).where(eq(voiceRecognitions.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created voice recognition");
+  
+  return created[0];
+}
+
+export async function getVoiceRecognitionsByUserId(userId: number): Promise<VoiceRecognition[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  return db.select().from(voiceRecognitions).where(eq(voiceRecognitions.userId, userId)).orderBy(desc(voiceRecognitions.createdAt));
+}
+
+export async function getVoiceRecognitionsByProjectId(projectId: number): Promise<VoiceRecognition[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  return db.select().from(voiceRecognitions).where(eq(voiceRecognitions.projectId, projectId)).orderBy(desc(voiceRecognitions.createdAt));
+}
+
+export async function updateVoiceRecognition(recognitionId: number, updates: Partial<InsertVoiceRecognition>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(voiceRecognitions).set(updates).where(eq(voiceRecognitions.id, recognitionId));
 }
