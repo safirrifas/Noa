@@ -1,11 +1,18 @@
-import { eq } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { 
+  InsertUser, users, 
+  projects, InsertProject, Project,
+  extractions, InsertExtraction, Extraction,
+  generations, InsertGeneration, Generation,
+  templates, InsertTemplate, Template,
+  chatHistory, InsertChatHistory, ChatHistory,
+  projectVersions, InsertProjectVersion, ProjectVersion
+} from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
@@ -17,6 +24,8 @@ export async function getDb() {
   }
   return _db;
 }
+
+// ============ USER HELPERS ============
 
 export async function upsertUser(user: InsertUser): Promise<void> {
   if (!user.openId) {
@@ -85,8 +94,233 @@ export async function getUserByOpenId(openId: string) {
   }
 
   const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
-
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// ============ PROJECT HELPERS ============
+
+export async function createProject(project: InsertProject): Promise<Project> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(projects).values(project);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(projects).where(eq(projects.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created project");
+  
+  return created[0];
+}
+
+export async function getProjectsByUserId(userId: number): Promise<Project[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  return db.select().from(projects).where(eq(projects.userId, userId)).orderBy(desc(projects.updatedAt));
+}
+
+export async function getProjectById(projectId: number): Promise<Project | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db.select().from(projects).where(eq(projects.id, projectId)).limit(1);
+  return result[0];
+}
+
+export async function updateProject(projectId: number, updates: Partial<InsertProject>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(projects).set(updates).where(eq(projects.id, projectId));
+}
+
+export async function deleteProject(projectId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.delete(projects).where(eq(projects.id, projectId));
+}
+
+// ============ EXTRACTION HELPERS ============
+
+export async function createExtraction(extraction: InsertExtraction): Promise<Extraction> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(extractions).values(extraction);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(extractions).where(eq(extractions.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created extraction");
+  
+  return created[0];
+}
+
+export async function getExtractionsByProjectId(projectId: number): Promise<Extraction[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  return db.select().from(extractions).where(eq(extractions.projectId, projectId)).orderBy(desc(extractions.createdAt));
+}
+
+export async function getExtractionsByUserId(userId: number): Promise<Extraction[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  return db.select().from(extractions).where(eq(extractions.userId, userId)).orderBy(desc(extractions.createdAt));
+}
+
+export async function updateExtraction(extractionId: number, updates: Partial<InsertExtraction>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(extractions).set(updates).where(eq(extractions.id, extractionId));
+}
+
+// ============ GENERATION HELPERS ============
+
+export async function createGeneration(generation: InsertGeneration): Promise<Generation> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(generations).values(generation);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(generations).where(eq(generations.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created generation");
+  
+  return created[0];
+}
+
+export async function getGenerationsByProjectId(projectId: number): Promise<Generation[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  return db.select().from(generations).where(eq(generations.projectId, projectId)).orderBy(desc(generations.createdAt));
+}
+
+export async function getGenerationsByUserId(userId: number): Promise<Generation[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  return db.select().from(generations).where(eq(generations.userId, userId)).orderBy(desc(generations.createdAt));
+}
+
+export async function updateGeneration(generationId: number, updates: Partial<InsertGeneration>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(generations).set(updates).where(eq(generations.id, generationId));
+}
+
+// ============ TEMPLATE HELPERS ============
+
+export async function createTemplate(template: InsertTemplate): Promise<Template> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(templates).values(template);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(templates).where(eq(templates.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created template");
+  
+  return created[0];
+}
+
+export async function getTemplatesByUserId(userId: number): Promise<Template[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  return db.select().from(templates).where(eq(templates.userId, userId)).orderBy(desc(templates.createdAt));
+}
+
+export async function getPublicTemplates(): Promise<Template[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  return db.select().from(templates).where(eq(templates.isPublic, "yes")).orderBy(desc(templates.usageCount));
+}
+
+export async function getTemplateById(templateId: number): Promise<Template | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db.select().from(templates).where(eq(templates.id, templateId)).limit(1);
+  return result[0];
+}
+
+export async function updateTemplate(templateId: number, updates: Partial<InsertTemplate>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(templates).set(updates).where(eq(templates.id, templateId));
+}
+
+export async function deleteTemplate(templateId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.delete(templates).where(eq(templates.id, templateId));
+}
+
+export async function incrementTemplateUsage(templateId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const template = await getTemplateById(templateId);
+  if (template) {
+    await db.update(templates).set({ usageCount: template.usageCount + 1 }).where(eq(templates.id, templateId));
+  }
+}
+
+// ============ CHAT HISTORY HELPERS ============
+
+export async function createChatMessage(message: InsertChatHistory): Promise<ChatHistory> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(chatHistory).values(message);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(chatHistory).where(eq(chatHistory.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created chat message");
+  
+  return created[0];
+}
+
+export async function getChatHistoryByUserId(userId: number, limit: number = 50): Promise<ChatHistory[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  return db.select().from(chatHistory).where(eq(chatHistory.userId, userId)).orderBy(desc(chatHistory.createdAt)).limit(limit);
+}
+
+export async function getChatHistoryByProjectId(projectId: number, limit: number = 50): Promise<ChatHistory[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  return db.select().from(chatHistory).where(eq(chatHistory.projectId, projectId)).orderBy(desc(chatHistory.createdAt)).limit(limit);
+}
+
+// ============ PROJECT VERSION HELPERS ============
+
+export async function createProjectVersion(version: InsertProjectVersion): Promise<ProjectVersion> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(projectVersions).values(version);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(projectVersions).where(eq(projectVersions.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created version");
+  
+  return created[0];
+}
+
+export async function getProjectVersions(projectId: number): Promise<ProjectVersion[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  return db.select().from(projectVersions).where(eq(projectVersions.projectId, projectId)).orderBy(desc(projectVersions.versionNumber));
+}

@@ -1,28 +1,482 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { z } from "zod";
+import * as db from "./db";
+import { invokeLLM, type Message } from "./_core/llm";
+import { TRPCError } from "@trpc/server";
 
 export const appRouter = router({
-    // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
+  
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
-      return {
-        success: true,
-      } as const;
+      return { success: true } as const;
     }),
   }),
 
-  // TODO: add feature routers here, e.g.
-  // todo: router({
-  //   list: protectedProcedure.query(({ ctx }) =>
-  //     db.getUserTodos(ctx.user.id)
-  //   ),
-  // }),
+  // ============ PROJECT ROUTER ============
+  projects: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return db.getProjectsByUserId(ctx.user.id);
+    }),
+
+    getById: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input, ctx }) => {
+        const project = await db.getProjectById(input.id);
+        if (!project) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Proyecto no encontrado" });
+        }
+        if (project.userId !== ctx.user.id && ctx.user.role !== "admin") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permiso para ver este proyecto" });
+        }
+        return project;
+      }),
+
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string().min(1).max(255),
+        description: z.string().optional(),
+        type: z.enum(["extraction", "generation", "mixed"]),
+        metadata: z.record(z.string(), z.unknown()).optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        return db.createProject({
+          userId: ctx.user.id,
+          name: input.name,
+          description: input.description,
+          type: input.type,
+          metadata: input.metadata,
+        });
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        name: z.string().min(1).max(255).optional(),
+        description: z.string().optional(),
+        status: z.enum(["active", "completed", "archived"]).optional(),
+        metadata: z.record(z.string(), z.unknown()).optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const project = await db.getProjectById(input.id);
+        if (!project) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Proyecto no encontrado" });
+        }
+        if (project.userId !== ctx.user.id && ctx.user.role !== "admin") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permiso para editar este proyecto" });
+        }
+
+        const { id, ...updates } = input;
+        await db.updateProject(id, updates);
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        const project = await db.getProjectById(input.id);
+        if (!project) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Proyecto no encontrado" });
+        }
+        if (project.userId !== ctx.user.id && ctx.user.role !== "admin") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permiso para eliminar este proyecto" });
+        }
+
+        await db.deleteProject(input.id);
+        return { success: true };
+      }),
+
+    versions: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .query(async ({ input, ctx }) => {
+        const project = await db.getProjectById(input.projectId);
+        if (!project) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Proyecto no encontrado" });
+        }
+        if (project.userId !== ctx.user.id && ctx.user.role !== "admin") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permiso para ver este proyecto" });
+        }
+
+        return db.getProjectVersions(input.projectId);
+      }),
+
+    createVersion: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        versionNumber: z.number(),
+        changes: z.string().optional(),
+        snapshot: z.record(z.string(), z.unknown()).optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const project = await db.getProjectById(input.projectId);
+        if (!project) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Proyecto no encontrado" });
+        }
+        if (project.userId !== ctx.user.id && ctx.user.role !== "admin") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permiso para crear versiones" });
+        }
+
+        return db.createProjectVersion({
+          projectId: input.projectId,
+          versionNumber: input.versionNumber,
+          changes: input.changes,
+          snapshot: input.snapshot,
+          createdBy: ctx.user.id,
+        });
+      }),
+  }),
+
+  // ============ EXTRACTION ROUTER ============
+  extractions: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return db.getExtractionsByUserId(ctx.user.id);
+    }),
+
+    byProject: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .query(async ({ input, ctx }) => {
+        const project = await db.getProjectById(input.projectId);
+        if (!project) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Proyecto no encontrado" });
+        }
+        if (project.userId !== ctx.user.id && ctx.user.role !== "admin") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permiso" });
+        }
+
+        return db.getExtractionsByProjectId(input.projectId);
+      }),
+
+    create: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        sourceType: z.enum(["pdf", "word", "txt", "web", "database", "json", "yaml", "xml"]),
+        sourceUrl: z.string().optional(),
+        sourceFileName: z.string().optional(),
+        extractedContent: z.string().optional(),
+        metadata: z.record(z.string(), z.unknown()).optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const project = await db.getProjectById(input.projectId);
+        if (!project) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Proyecto no encontrado" });
+        }
+        if (project.userId !== ctx.user.id && ctx.user.role !== "admin") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permiso" });
+        }
+
+        return db.createExtraction({
+          projectId: input.projectId,
+          userId: ctx.user.id,
+          sourceType: input.sourceType,
+          sourceUrl: input.sourceUrl,
+          sourceFileName: input.sourceFileName,
+          extractedContent: input.extractedContent,
+          metadata: input.metadata,
+          status: "pending",
+        });
+      }),
+
+    updateStatus: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        status: z.enum(["pending", "processing", "completed", "failed"]),
+        extractedContent: z.string().optional(),
+        errorMessage: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, ...updates } = input;
+        await db.updateExtraction(id, {
+          ...updates,
+          completedAt: input.status === "completed" || input.status === "failed" ? new Date() : undefined,
+        });
+        return { success: true };
+      }),
+  }),
+
+  // ============ GENERATION ROUTER ============
+  generations: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return db.getGenerationsByUserId(ctx.user.id);
+    }),
+
+    byProject: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .query(async ({ input, ctx }) => {
+        const project = await db.getProjectById(input.projectId);
+        if (!project) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Proyecto no encontrado" });
+        }
+        if (project.userId !== ctx.user.id && ctx.user.role !== "admin") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permiso" });
+        }
+
+        return db.getGenerationsByProjectId(input.projectId);
+      }),
+
+    generate: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        generationType: z.enum([
+          "code_python", "code_javascript", "code_typescript",
+          "component_react", "component_vue", "api_rest",
+          "config_env", "config_react", "config_vue", "config_server"
+        ]),
+        prompt: z.string().min(1),
+        language: z.string().optional(),
+        templateId: z.number().optional(),
+        metadata: z.record(z.string(), z.unknown()).optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const project = await db.getProjectById(input.projectId);
+        if (!project) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Proyecto no encontrado" });
+        }
+        if (project.userId !== ctx.user.id && ctx.user.role !== "admin") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permiso" });
+        }
+
+        // Create generation record
+        const generation = await db.createGeneration({
+          projectId: input.projectId,
+          userId: ctx.user.id,
+          generationType: input.generationType,
+          prompt: input.prompt,
+          language: input.language,
+          templateId: input.templateId,
+          metadata: input.metadata,
+          status: "processing",
+        });
+
+        try {
+          // Get template if specified
+          let templateContent = "";
+          if (input.templateId) {
+            const template = await db.getTemplateById(input.templateId);
+            if (template) {
+              templateContent = template.templateContent;
+              await db.incrementTemplateUsage(input.templateId);
+            }
+          }
+
+          // Build system prompt based on generation type
+          let systemPrompt = "Eres un asistente experto en programación y generación de código.";
+          
+          if (input.generationType.startsWith("code_")) {
+            systemPrompt += ` Genera código limpio, bien documentado y siguiendo las mejores prácticas de ${input.language || input.generationType.replace("code_", "")}.`;
+          } else if (input.generationType.startsWith("component_")) {
+            systemPrompt += ` Genera componentes reutilizables y bien estructurados para ${input.generationType.replace("component_", "")}.`;
+          } else if (input.generationType.startsWith("config_")) {
+            systemPrompt += ` Genera archivos de configuración válidos y completos.`;
+          } else if (input.generationType === "api_rest") {
+            systemPrompt += ` Genera APIs REST completas con endpoints, validación y manejo de errores.`;
+          }
+
+          if (templateContent) {
+            systemPrompt += `\n\nUsa esta plantilla como base:\n${templateContent}`;
+          }
+
+          // Call OpenAI API
+          const response = await invokeLLM({
+            messages: [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: input.prompt }
+            ] as Message[],
+          });
+
+          const messageContent = response.choices[0]?.message?.content || "";
+          const generatedContent = typeof messageContent === "string" ? messageContent : JSON.stringify(messageContent);
+
+          // Update generation with result
+          await db.updateGeneration(generation.id, {
+            generatedContent,
+            status: "completed",
+            completedAt: new Date(),
+          });
+
+          return { ...generation, generatedContent, status: "completed" as const };
+        } catch (error) {
+          // Update generation with error
+          await db.updateGeneration(generation.id, {
+            status: "failed",
+            errorMessage: error instanceof Error ? error.message : "Error desconocido",
+            completedAt: new Date(),
+          });
+
+          throw new TRPCError({ 
+            code: "INTERNAL_SERVER_ERROR", 
+            message: "Error al generar contenido" 
+          });
+        }
+      }),
+  }),
+
+  // ============ TEMPLATE ROUTER ============
+  templates: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return db.getTemplatesByUserId(ctx.user.id);
+    }),
+
+    public: publicProcedure.query(async () => {
+      return db.getPublicTemplates();
+    }),
+
+    getById: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input, ctx }) => {
+        const template = await db.getTemplateById(input.id);
+        if (!template) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Plantilla no encontrada" });
+        }
+        if (template.userId !== ctx.user.id && template.isPublic !== "yes" && ctx.user.role !== "admin") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permiso" });
+        }
+        return template;
+      }),
+
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string().min(1).max(255),
+        description: z.string().optional(),
+        category: z.enum(["code", "config", "component", "api"]),
+        templateContent: z.string().min(1),
+        variables: z.array(z.string()).optional(),
+        isPublic: z.enum(["yes", "no"]).default("no"),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        return db.createTemplate({
+          userId: ctx.user.id,
+          name: input.name,
+          description: input.description,
+          category: input.category,
+          templateContent: input.templateContent,
+          variables: input.variables,
+          isPublic: input.isPublic,
+        });
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        name: z.string().min(1).max(255).optional(),
+        description: z.string().optional(),
+        templateContent: z.string().min(1).optional(),
+        variables: z.array(z.string()).optional(),
+        isPublic: z.enum(["yes", "no"]).optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const template = await db.getTemplateById(input.id);
+        if (!template) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Plantilla no encontrada" });
+        }
+        if (template.userId !== ctx.user.id && ctx.user.role !== "admin") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permiso" });
+        }
+
+        const { id, ...updates } = input;
+        await db.updateTemplate(id, updates);
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        const template = await db.getTemplateById(input.id);
+        if (!template) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Plantilla no encontrada" });
+        }
+        if (template.userId !== ctx.user.id && ctx.user.role !== "admin") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permiso" });
+        }
+
+        await db.deleteTemplate(input.id);
+        return { success: true };
+      }),
+  }),
+
+  // ============ CHAT ROUTER ============
+  chat: router({
+    history: protectedProcedure
+      .input(z.object({ 
+        projectId: z.number().optional(),
+        limit: z.number().min(1).max(100).default(50),
+      }))
+      .query(async ({ input, ctx }) => {
+        if (input.projectId) {
+          const project = await db.getProjectById(input.projectId);
+          if (!project) {
+            throw new TRPCError({ code: "NOT_FOUND", message: "Proyecto no encontrado" });
+          }
+          if (project.userId !== ctx.user.id && ctx.user.role !== "admin") {
+            throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permiso" });
+          }
+          return db.getChatHistoryByProjectId(input.projectId, input.limit);
+        }
+        return db.getChatHistoryByUserId(ctx.user.id, input.limit);
+      }),
+
+    send: protectedProcedure
+      .input(z.object({
+        message: z.string().min(1),
+        projectId: z.number().optional(),
+        metadata: z.record(z.string(), z.unknown()).optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        // Save user message
+        await db.createChatMessage({
+          userId: ctx.user.id,
+          projectId: input.projectId,
+          role: "user",
+          content: input.message,
+          metadata: input.metadata,
+        });
+
+        // Get recent chat history for context
+        const history = input.projectId
+          ? await db.getChatHistoryByProjectId(input.projectId, 10)
+          : await db.getChatHistoryByUserId(ctx.user.id, 10);
+
+        // Build messages for LLM
+        const messages: Message[] = [
+          {
+            role: "system",
+            content: "Eres Noa, una IA asistente experta en extracción de datos, generación de código y configuraciones. Ayudas a los usuarios a gestionar sus proyectos de IA y automatización."
+          },
+          ...history.reverse().map(h => ({
+            role: h.role as "user" | "assistant" | "system",
+            content: h.content
+          })),
+          { role: "user", content: input.message }
+        ];
+
+        try {
+          // Call OpenAI API
+          const response = await invokeLLM({ messages });
+          const messageContent = response.choices[0]?.message?.content || "Lo siento, no pude generar una respuesta.";
+          const assistantMessage = typeof messageContent === "string" ? messageContent : JSON.stringify(messageContent);
+
+          // Save assistant message
+          await db.createChatMessage({
+            userId: ctx.user.id,
+            projectId: input.projectId,
+            role: "assistant",
+            content: assistantMessage,
+          });
+
+          return { message: assistantMessage };
+        } catch (error) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Error al procesar el mensaje"
+          });
+        }
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

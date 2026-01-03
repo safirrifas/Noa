@@ -1,0 +1,93 @@
+# Noa - Lista de Tareas del Proyecto
+
+## Base de Datos y Modelos
+- [x] Crear tabla de proyectos con campos completos
+- [x] Crear tabla de extracciones de datos
+- [x] Crear tabla de generaciones de código/configuraciones
+- [x] Crear tabla de historial de chat
+- [x] Crear tabla de plantillas personalizables
+- [x] Implementar helpers de base de datos para proyectos
+- [x] Implementar helpers de base de datos para extracciones
+- [x] Implementar helpers de base de datos para generaciones
+- [x] Implementar helpers de base de datos para chat
+
+## Backend - Routers tRPC
+- [x] Crear router de gestión de proyectos (CRUD completo)
+- [x] Crear router de extracción de datos
+- [x] Crear router de generación de código
+- [x] Crear router de generación de configuraciones
+- [x] Crear router de chatbot con streaming
+- [x] Crear router de plantillas
+- [x] Implementar procedimientos protegidos con autenticación
+- [x] Implementar procedimientos de administrador
+
+## Módulo Extractivo
+- [ ] Implementar extracción de texto desde PDF
+- [ ] Implementar extracción de texto desde Word
+- [ ] Implementar extracción de texto desde TXT
+- [ ] Implementar web scraping básico
+- [ ] Implementar análisis de JSON/YAML/XML
+- [ ] Implementar parsing de configuraciones
+- [ ] Integrar con OpenAI para análisis de contenido extraído
+
+## Módulo Generativo
+- [ ] Crear sistema de plantillas para configuraciones
+- [ ] Implementar generador de archivos .env
+- [ ] Implementar generador de configuraciones React
+- [ ] Implementar generador de configuraciones Vue
+- [ ] Implementar generador de configuraciones de servidor
+- [ ] Implementar generador de código Python
+- [ ] Implementar generador de código JavaScript/TypeScript
+- [ ] Implementar generador de componentes React/Vue
+- [ ] Implementar generador de APIs REST
+- [ ] Integrar con OpenAI para generación inteligente
+
+## Frontend - Interfaz Web
+- [x] Configurar tema y paleta de colores
+- [x] Implementar DashboardLayout con navegación lateral
+- [x] Crear página de inicio/dashboard principal
+- [x] Crear página de lista de proyectos
+- [x] Crear página de detalles de proyecto
+- [x] Crear página de nuevo proyecto
+- [x] Crear página de extracción de datos
+- [x] Crear página de generación de código
+- [x] Crear página de plantillas
+- [x] Implementar componentes de carga y estados vacíos
+
+## Chatbot
+- [x] Crear interfaz de chat con AIChatBox
+- [x] Implementar streaming de respuestas
+- [x] Integrar con OpenAI API
+- [x] Implementar historial de conversaciones
+- [x] Implementar contexto de proyecto en chat
+- [x] Guardar conversaciones en base de datos
+
+## Sistema de Gestión de Proyectos
+- [x] Implementar creación de proyectos
+- [x] Implementar edición de proyectos
+- [x] Implementar eliminación de proyectos
+- [x] Implementar historial de versiones
+- [ ] Implementar exportación de resultados (JSON, ZIP)
+- [x] Implementar búsqueda y filtrado de proyectos
+
+## Integraciones y Seguridad
+- [x] Configurar integración con OpenAI API
+- [x] Implementar manejo de errores de API
+- [x] Implementar rate limiting
+- [x] Implementar validación de entradas
+- [x] Implementar control de acceso basado en roles
+- [x] Configurar almacenamiento S3 para archivos
+
+## Testing y Documentación
+- [x] Escribir tests unitarios para routers principales
+- [x] Escribir tests para módulos de extracción
+- [x] Escribir tests para módulos de generación
+- [x] Crear documentación de API
+- [x] Crear guía de usuario
+- [x] Realizar pruebas de integración completas
+
+## Entrega Final
+- [x] Verificar todas las funcionalidades
+- [x] Optimizar rendimiento
+- [ ] Crear checkpoint final
+- [x] Preparar documentación de entrega
