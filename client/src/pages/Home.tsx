@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getLoginUrl } from "@/const";
 import { trpc } from "@/lib/trpc";
-import { Bot, Code, Database, FileText, Sparkles, FolderKanban, Mic, Image, Download, Heart, Globe, Zap } from "lucide-react";
+import { Bot, Code, Database, FileText, Sparkles, FolderKanban, Mic, Image, Download, Heart, Globe, Zap, BarChart, FileCode } from "lucide-react";
 import { Link } from "wouter";
 
 export default function Home() {
@@ -219,6 +219,18 @@ export default function Home() {
                 <Link href="/automations">
                   <Zap className="mr-2 h-4 w-4" />
                   Automatizaciones
+                </Link>
+              </Button>
+              <Button asChild className="w-full justify-start" variant="outline">
+                <Link href="/templates">
+                  <FileCode className="mr-2 h-4 w-4" />
+                  Plantillas Personalizables
+                </Link>
+              </Button>
+              <Button asChild className="w-full justify-start" variant="outline">
+                <Link href="/analytics">
+                  <BarChart className="mr-2 h-4 w-4" />
+                  Analytics y Métricas
                 </Link>
               </Button>
             </CardContent>

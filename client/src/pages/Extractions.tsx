@@ -19,10 +19,13 @@ export default function Extractions() {
   const [file, setFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [result, setResult] = useState<any>(null);
+  const [sentimentResult, setSentimentResult] = useState<any>(null);
+  const [isAnalyzingSentiment, setIsAnalyzingSentiment] = useState(false);
 
   const { data: projects } = trpc.projects.list.useQuery();
   const { data: extractions, refetch } = trpc.extractions.list.useQuery();
   const extractMutation = trpc.extractions.extract.useMutation();
+  const analyzeSentimentMutation = trpc.sentiment.analyze.useMutation();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -244,17 +247,48 @@ export default function Extractions() {
                         rows={10}
                         className="font-mono text-sm"
                       />
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          navigator.clipboard.writeText(result.extractedContent);
-                          toast.success("Copiado al portapapeles");
-                        }}
-                      >
-                        <Download className="w-4 h-4 mr-2" />
-                        Copiar
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            navigator.clipboard.writeText(result.extractedContent);
+                            toast.success("Copiado al portapapeles");
+                          }}
+                        >
+                          <Download className="w-4 h-4 mr-2" />
+                          Copiar
+                        </Button>
+                        <Button
+                          variant="default"
+                          size="sm"
+                          onClick={async () => {
+                            setIsAnalyzingSentiment(true);
+                            try {
+                              const sentiment = await analyzeSentimentMutation.mutateAsync({
+                                projectId: projectId!,
+                                sourceType: 'extraction',
+                                sourceId: result.id,
+                                content: result.extractedContent,
+                              });
+                              setSentimentResult(sentiment);
+                              toast.success('Análisis completado');
+                            } catch (error: any) {
+                              toast.error(error.message || 'Error al analizar');
+                            } finally {
+                              setIsAnalyzingSentiment(false);
+                            }
+                          }}
+                          disabled={isAnalyzingSentiment}
+                        >
+                          {isAnalyzingSentiment ? (
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          ) : (
+                            <Eye className="w-4 h-4 mr-2" />
+                          )}
+                          Analizar Sentimiento
+                        </Button>
+                      </div>
                     </div>
                   )}
 
@@ -264,6 +298,56 @@ export default function Extractions() {
                       <pre className="bg-muted p-4 rounded text-sm overflow-auto">
                         {JSON.stringify(result.metadata, null, 2)}
                       </pre>
+                    </div>
+                  )}
+
+                  {sentimentResult && (
+                    <div className="space-y-4 mt-6 p-4 bg-muted/30 rounded-lg">
+                      <h3 className="font-semibold text-lg">Análisis de Sentimientos</h3>
+                      
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <Label>Sentimiento General</Label>
+                          <p className="text-2xl font-bold capitalize">{sentimentResult.sentiment}</p>
+                        </div>
+                        <div>
+                          <Label>Confianza</Label>
+                          <p className="text-2xl font-bold">{(sentimentResult.confidence * 100).toFixed(1)}%</p>
+                        </div>
+                      </div>
+
+                      {sentimentResult.emotions && (
+                        <div>
+                          <Label>Emociones Detectadas</Label>
+                          <div className="flex flex-wrap gap-2 mt-2">
+                            {Object.entries(sentimentResult.emotions).map(([emotion, score]: [string, any]) => (
+                              <span key={emotion} className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm">
+                                {emotion}: {(score * 100).toFixed(0)}%
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {sentimentResult.keywords && sentimentResult.keywords.length > 0 && (
+                        <div>
+                          <Label>Palabras Clave</Label>
+                          <div className="flex flex-wrap gap-2 mt-2">
+                            {sentimentResult.keywords.map((keyword: string, idx: number) => (
+                              <span key={idx} className="px-3 py-1 bg-secondary text-secondary-foreground rounded text-sm">
+                                {keyword}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {sentimentResult.summary && (
+                        <div>
+                          <Label>Resumen</Label>
+                          <p className="text-sm text-muted-foreground mt-1">{sentimentResult.summary}</p>
+                        </div>
+                      )}
                     </div>
                   )}
                 </CardContent>

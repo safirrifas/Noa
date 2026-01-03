@@ -17,6 +17,9 @@ export default function VoiceRecognition() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<number | undefined>();
   const [selectedLanguage, setSelectedLanguage] = useState<string>("es");
+  const [sentimentResult, setSentimentResult] = useState<any>(null);
+  const [isAnalyzingSentiment, setIsAnalyzingSentiment] = useState(false);
+  const [selectedTranscription, setSelectedTranscription] = useState<any>(null);
   
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -25,6 +28,8 @@ export default function VoiceRecognition() {
 
   const { data: projects } = trpc.projects.list.useQuery();
   const { data: recognitions, refetch: refetchRecognitions } = trpc.voice.list.useQuery();
+
+  const analyzeSentimentMutation = trpc.sentiment.analyze.useMutation();
 
   const transcribeMutation = trpc.voice.transcribe.useMutation({
     onSuccess: (data) => {
@@ -305,6 +310,84 @@ export default function VoiceRecognition() {
                               <p className="text-xs text-muted-foreground mt-2">
                                 Idioma: {recognition.language}
                               </p>
+                            )}
+                            {recognition.transcription && (
+                              <div className="mt-3">
+                                <Button
+                                  variant="default"
+                                  size="sm"
+                                  onClick={async () => {
+                                    if (!selectedProjectId) {
+                                      toast.error("Selecciona un proyecto primero");
+                                      return;
+                                    }
+                                    setSelectedTranscription(recognition);
+                                    setIsAnalyzingSentiment(true);
+                                    setSentimentResult(null);
+                                    try {
+                                      const sentiment = await analyzeSentimentMutation.mutateAsync({
+                                        projectId: selectedProjectId,
+                                        sourceType: 'transcription',
+                                        sourceId: recognition.id,
+                                        content: recognition.transcription!,
+                                      });
+                                      setSentimentResult(sentiment);
+                                      toast.success('Análisis completado');
+                                    } catch (error: any) {
+                                      toast.error(error.message || 'Error al analizar');
+                                    } finally {
+                                      setIsAnalyzingSentiment(false);
+                                    }
+                                  }}
+                                  disabled={isAnalyzingSentiment}
+                                >
+                                  {isAnalyzingSentiment && selectedTranscription?.id === recognition.id ? (
+                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                  ) : (
+                                    <FileAudio className="w-4 h-4 mr-2" />
+                                  )}
+                                  Analizar Sentimiento
+                                </Button>
+                              </div>
+                            )}
+                            {sentimentResult && selectedTranscription?.id === recognition.id && (
+                              <div className="mt-4 p-4 bg-muted/30 rounded-lg space-y-3">
+                                <h4 className="font-semibold">Análisis de Sentimientos</h4>
+                                <div className="grid grid-cols-2 gap-3">
+                                  <div>
+                                    <Label>Sentimiento</Label>
+                                    <p className="text-lg font-bold capitalize">{sentimentResult.sentiment}</p>
+                                  </div>
+                                  <div>
+                                    <Label>Confianza</Label>
+                                    <p className="text-lg font-bold">{(sentimentResult.confidence * 100).toFixed(1)}%</p>
+                                  </div>
+                                </div>
+                                {sentimentResult.emotions && (
+                                  <div>
+                                    <Label>Emociones</Label>
+                                    <div className="flex flex-wrap gap-2 mt-1">
+                                      {Object.entries(sentimentResult.emotions).map(([emotion, score]: [string, any]) => (
+                                        <span key={emotion} className="px-2 py-1 bg-primary/10 text-primary rounded text-xs">
+                                          {emotion}: {(score * 100).toFixed(0)}%
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                                {sentimentResult.keywords && sentimentResult.keywords.length > 0 && (
+                                  <div>
+                                    <Label>Palabras Clave</Label>
+                                    <div className="flex flex-wrap gap-2 mt-1">
+                                      {sentimentResult.keywords.map((keyword: string, idx: number) => (
+                                        <span key={idx} className="px-2 py-1 bg-secondary text-secondary-foreground rounded text-xs">
+                                          {keyword}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
                             )}
                           </div>
                         </div>
