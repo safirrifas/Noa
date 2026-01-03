@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getLoginUrl } from "@/const";
 import { trpc } from "@/lib/trpc";
-import { Bot, Code, Database, FileText, Sparkles, FolderKanban, Mic, Image, Download } from "lucide-react";
+import { Bot, Code, Database, FileText, Sparkles, FolderKanban, Mic, Image, Download, Heart, Globe, Zap } from "lucide-react";
 import { Link } from "wouter";
 
 export default function Home() {
@@ -201,6 +201,24 @@ export default function Home() {
                 <Link href="/export">
                   <Download className="mr-2 h-4 w-4" />
                   Exportar Proyectos
+                </Link>
+              </Button>
+              <Button asChild className="w-full justify-start" variant="outline">
+                <Link href="/sentiment">
+                  <Heart className="mr-2 h-4 w-4" />
+                  Análisis de Sentimientos
+                </Link>
+              </Button>
+              <Button asChild className="w-full justify-start" variant="outline">
+                <Link href="/integrations">
+                  <Globe className="mr-2 h-4 w-4" />
+                  Integraciones Web
+                </Link>
+              </Button>
+              <Button asChild className="w-full justify-start" variant="outline">
+                <Link href="/automations">
+                  <Zap className="mr-2 h-4 w-4" />
+                  Automatizaciones
                 </Link>
               </Button>
             </CardContent>

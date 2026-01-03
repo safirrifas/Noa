@@ -15,6 +15,9 @@ import Chat from "./pages/Chat";
 import VoiceRecognition from "./pages/VoiceRecognition";
 import ImageRecognition from "./pages/ImageRecognition";
 import Export from "./pages/Export";
+import SentimentAnalysis from "./pages/SentimentAnalysis";
+import WebIntegrations from "./pages/WebIntegrations";
+import WebAutomations from "./pages/WebAutomations";
 
 function Router() {
   return (
@@ -30,6 +33,9 @@ function Router() {
       <Route path={"/voice"} component={VoiceRecognition} />
       <Route path={"/image"} component={ImageRecognition} />
       <Route path={"/export"} component={Export} />
+      <Route path={"/sentiment"} component={SentimentAnalysis} />
+      <Route path={"/integrations"} component={WebIntegrations} />
+      <Route path={"/automations"} component={WebAutomations} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
     </Switch>

@@ -169,3 +169,38 @@
 - [ ] Escribir tests para integraciones web
 - [ ] Escribir tests para plantillas personalizables
 - [ ] Crear checkpoint final
+
+## Interfaces de Usuario Pendientes
+
+### Análisis de Sentimientos
+- [x] Crear página de análisis de sentimientos
+- [x] Implementar gráficos de emociones con Recharts
+- [x] Mostrar métricas de confianza y palabras clave
+- [ ] Integrar análisis en página de extracciones
+- [ ] Integrar análisis en página de transcripciones de voz
+
+### Integraciones Web
+- [x] Crear página de integraciones web
+- [x] Formulario de configuración de WordPress
+- [x] Formulario de configuración de PrestaShop
+- [x] Botón de test de conexión
+- [x] Lista de integraciones activas
+
+### Automatizaciones Web
+- [x] Crear página de automatizaciones web
+- [x] Formulario de creación de automatizaciones
+- [x] Selector de acciones (navigate, click, type, etc.)
+- [x] Vista de resultados con screenshots
+- [x] Historial de automatizaciones ejecutadas
+
+### Plantillas Personalizables
+- [ ] Crear página de plantillas
+- [ ] Editor de plantillas con sintaxis highlighting
+- [ ] Formulario de variables dinámicas
+- [ ] Preview de renderizado
+- [ ] Galería de plantillas públicas
+
+### Navegación
+- [x] Agregar enlaces en Home.tsx
+- [x] Actualizar DashboardLayout con nuevas rutas
+- [ ] Crear checkpoint final
