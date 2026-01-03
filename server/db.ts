@@ -20,7 +20,8 @@ import {
   seoAnalyses, InsertSeoAnalysis, SeoAnalysis,
   alerts, InsertAlert, Alert,
   shares, InsertShare, Share,
-  comments, InsertComment, Comment
+  comments, InsertComment, Comment,
+  activityLogs, InsertActivityLog, ActivityLog
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -1010,4 +1011,74 @@ export async function deleteComment(id: number) {
   if (!db) throw new Error("Database not available");
   
   await db.delete(comments).where(eq(comments.id, id));
+}
+
+
+// ============ Activity Logs ============
+
+export async function createActivityLog(data: InsertActivityLog) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(activityLogs).values(data);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(activityLogs).where(eq(activityLogs.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created activity log");
+  
+  return created[0];
+}
+
+export async function getActivityLogsByResource(
+  resourceType: string,
+  resourceId: number,
+  limit: number = 50
+) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(activityLogs)
+    .where(and(eq(activityLogs.resourceType, resourceType as any), eq(activityLogs.resourceId, resourceId)))
+    .orderBy(desc(activityLogs.createdAt))
+    .limit(limit);
+}
+
+export async function getActivityLogsByUser(userId: number, limit: number = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(activityLogs)
+    .where(eq(activityLogs.userId, userId))
+    .orderBy(desc(activityLogs.createdAt))
+    .limit(limit);
+}
+
+export async function getActivityLogsByAction(
+  action: string,
+  limit: number = 50
+) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(activityLogs)
+    .where(eq(activityLogs.action, action as any))
+    .orderBy(desc(activityLogs.createdAt))
+    .limit(limit);
+}
+
+export async function getRecentActivity(limit: number = 100) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(activityLogs)
+    .orderBy(desc(activityLogs.createdAt))
+    .limit(limit);
 }

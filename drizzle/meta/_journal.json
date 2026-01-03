@@ -71,6 +71,13 @@
       "when": 1767462899038,
       "tag": "0009_thick_toxin",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1767465651287,
+      "tag": "0010_marvelous_sersi",
+      "breakpoints": true
     }
   ]
 }

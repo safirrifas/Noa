@@ -534,3 +534,39 @@
 - [x] Verificar funcionamiento de permisos
 - [x] Ejecutar tests (41 tests pasando)
 - [ ] Crear checkpoint final
+
+
+## Historial de Actividad - Fase 6
+
+### Base de Datos
+- [x] Crear tabla de actividad (activity_logs)
+- [x] Definir tipos de acción: access, create, edit, delete, share, comment, favorite
+- [x] Agregar campos: userId, resourceType, resourceId, action, metadata, timestamp, ipAddress, userAgent
+- [x] Crear índices para consultas eficientes (user, resource, action, createdAt)
+
+### Backend
+- [x] Implementar helpers de base de datos para actividad
+- [ ] Crear router tRPC para registrar actividad
+- [ ] Crear router tRPC para consultar historial
+- [ ] Implementar filtros por recurso, usuario y tipo de acción
+- [x] Agregar paginación para historial largo (parámetro limit)
+
+### Componente de Visualización
+- [ ] Crear componente ActivityLog
+- [ ] Implementar timeline visual con iconos por tipo de acción
+- [ ] Mostrar usuario, acción y timestamp formateado
+- [ ] Agregar colores diferenciados por tipo de acción
+- [ ] Implementar filtros interactivos
+
+### Integración Automática
+- [ ] Registrar acceso al ver proyecto
+- [ ] Registrar edición al actualizar proyecto
+- [ ] Registrar acceso al ver análisis SEO
+- [ ] Registrar compartido al usar modal de compartir
+- [ ] Registrar comentarios (cuando se implemente)
+
+### Testing y Entrega
+- [ ] Escribir tests para registro de actividad
+- [ ] Verificar funcionamiento del historial
+- [ ] Ejecutar todos los tests
+- [ ] Crear checkpoint final

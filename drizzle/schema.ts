@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, bigint, json } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, bigint, json, index } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -400,3 +400,28 @@ export const comments = mysqlTable("comments", {
 
 export type Comment = typeof comments.$inferSelect;
 export type InsertComment = typeof comments.$inferInsert;
+
+
+/**
+ * Activity logs table - tracks all actions on resources for audit and history
+ */
+export const activityLogs = mysqlTable("activity_logs", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(), // User who performed the action
+  resourceType: mysqlEnum("resourceType", ["project", "diagnostic", "seo", "template", "automation"]).notNull(),
+  resourceId: int("resourceId").notNull(),
+  action: mysqlEnum("action", ["access", "create", "edit", "delete", "share", "comment", "favorite"]).notNull(),
+  metadata: text("metadata"), // JSON: {changes: {...}, comment: "...", sharedWith: userId, etc}
+  ipAddress: varchar("ipAddress", { length: 45 }), // IPv4 or IPv6
+  userAgent: text("userAgent"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  // Indexes for efficient queries
+  userIdx: index("user_idx").on(table.userId),
+  resourceIdx: index("resource_idx").on(table.resourceType, table.resourceId),
+  actionIdx: index("action_idx").on(table.action),
+  createdAtIdx: index("created_at_idx").on(table.createdAt),
+}));
+
+export type ActivityLog = typeof activityLogs.$inferSelect;
+export type InsertActivityLog = typeof activityLogs.$inferInsert;
