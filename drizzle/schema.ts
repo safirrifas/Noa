@@ -82,6 +82,37 @@ export type CustomTemplate = typeof customTemplates.$inferSelect;
 export type InsertCustomTemplate = typeof customTemplates.$inferInsert;
 
 /**
+ * Notifications table for user alerts
+ */
+export const notifications = mysqlTable("notifications", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  message: text("message").notNull(),
+  type: mysqlEnum("type", ["extraction", "generation", "sentiment", "automation", "system"]).notNull(),
+  isRead: int("isRead").default(0).notNull(), // 0 = unread, 1 = read
+  relatedId: int("relatedId"), // ID of related extraction, generation, etc.
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Notification = typeof notifications.$inferSelect;
+export type InsertNotification = typeof notifications.$inferInsert;
+
+/**
+ * Favorites table for user bookmarks
+ */
+export const favorites = mysqlTable("favorites", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  itemType: mysqlEnum("itemType", ["project", "template", "automation"]).notNull(),
+  itemId: int("itemId").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Favorite = typeof favorites.$inferSelect;
+export type InsertFavorite = typeof favorites.$inferInsert;
+
+/**
  * Tabla de acciones de navegación web automatizada
  */
 export const webAutomations = mysqlTable("web_automations", {

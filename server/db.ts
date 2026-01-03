@@ -13,7 +13,9 @@ import {
   sentimentAnalyses, InsertSentimentAnalysis, SentimentAnalysis,
   webIntegrations, InsertWebIntegration, WebIntegration,
   webAutomations, InsertWebAutomation, WebAutomation,
-  customTemplates, InsertCustomTemplate, CustomTemplate
+  customTemplates, InsertCustomTemplate, CustomTemplate,
+  notifications, InsertNotification, Notification,
+  favorites, InsertFavorite, Favorite
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -556,4 +558,127 @@ export async function updateCustomTemplate(id: number, updates: Partial<InsertCu
   if (!db) throw new Error("Database not available");
 
   await db.update(customTemplates).set(updates).where(eq(customTemplates.id, id));
+}
+
+// ============ NOTIFICATIONS HELPERS ============
+
+export async function createNotification(notification: InsertNotification): Promise<Notification> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(notifications).values(notification);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(notifications).where(eq(notifications.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created notification");
+  
+  return created[0];
+}
+
+export async function getNotificationsByUserId(userId: number, unreadOnly?: boolean): Promise<Notification[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  if (unreadOnly) {
+    return db.select().from(notifications)
+      .where(and(eq(notifications.userId, userId), eq(notifications.isRead, 0)))
+      .orderBy(desc(notifications.createdAt));
+  }
+
+  return db.select().from(notifications)
+    .where(eq(notifications.userId, userId))
+    .orderBy(desc(notifications.createdAt));
+}
+
+export async function markNotificationAsRead(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(notifications).set({ isRead: 1 }).where(eq(notifications.id, id));
+}
+
+export async function markAllNotificationsAsRead(userId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(notifications).set({ isRead: 1 }).where(eq(notifications.userId, userId));
+}
+
+export async function getUnreadNotificationCount(userId: number): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+
+  const result = await db.select().from(notifications)
+    .where(and(eq(notifications.userId, userId), eq(notifications.isRead, 0)));
+  
+  return result.length;
+}
+
+// ============ FAVORITES HELPERS ============
+
+export async function addFavorite(favorite: InsertFavorite): Promise<Favorite> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  // Check if already favorited
+  const existing = await db.select().from(favorites)
+    .where(and(
+      eq(favorites.userId, favorite.userId),
+      eq(favorites.itemType, favorite.itemType),
+      eq(favorites.itemId, favorite.itemId)
+    ))
+    .limit(1);
+
+  if (existing[0]) {
+    return existing[0];
+  }
+
+  const result = await db.insert(favorites).values(favorite);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(favorites).where(eq(favorites.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created favorite");
+  
+  return created[0];
+}
+
+export async function removeFavorite(userId: number, itemType: string, itemId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.delete(favorites).where(and(
+    eq(favorites.userId, userId),
+    eq(favorites.itemType, itemType as any),
+    eq(favorites.itemId, itemId)
+  ));
+}
+
+export async function getFavoritesByUserId(userId: number, itemType?: string): Promise<Favorite[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  if (itemType) {
+    return db.select().from(favorites)
+      .where(and(eq(favorites.userId, userId), eq(favorites.itemType, itemType as any)))
+      .orderBy(desc(favorites.createdAt));
+  }
+
+  return db.select().from(favorites)
+    .where(eq(favorites.userId, userId))
+    .orderBy(desc(favorites.createdAt));
+}
+
+export async function isFavorite(userId: number, itemType: string, itemId: number): Promise<boolean> {
+  const db = await getDb();
+  if (!db) return false;
+
+  const result = await db.select().from(favorites)
+    .where(and(
+      eq(favorites.userId, userId),
+      eq(favorites.itemType, itemType as any),
+      eq(favorites.itemId, itemId)
+    ))
+    .limit(1);
+
+  return result.length > 0;
 }

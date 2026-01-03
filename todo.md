@@ -271,7 +271,7 @@
 - [x] Agregar comparativas entre períodos
 
 ### Sistema de Notificaciones
-- [ ] Crear tabla de notificaciones en base de datos
+- [x] Crear tabla de notificaciones en base de datos
 - [ ] Implementar backend de notificaciones
 - [ ] Crear router tRPC para notificaciones
 - [ ] Implementar centro de notificaciones en header
@@ -279,6 +279,36 @@
 - [ ] Agregar notificaciones automáticas para generaciones
 - [ ] Agregar notificaciones automáticas para análisis de sentimientos
 - [ ] Implementar marcado de leído/no leído
+
+### Testing y Entrega
+- [x] Escribir tests para nuevas funcionalidades
+- [x] Crear checkpoint final
+
+## Funcionalidades Finales - Notificaciones, Comparativas y Favoritos
+
+### Sistema de Notificaciones
+- [x] Crear tabla de notificaciones en base de datos
+- [x] Implementar backend de notificaciones con router tRPC
+- [ ] Crear centro de notificaciones en header
+- [ ] Agregar badge de contador de notificaciones
+- [ ] Implementar marcado de leído/no leído
+- [ ] Agregar notificaciones automáticas para extracciones
+- [ ] Agregar notificaciones automáticas para generaciones
+- [ ] Agregar notificaciones automáticas para análisis
+
+### Comparativas de Períodos
+- [ ] Implementar cálculo de período anterior
+- [ ] Agregar visualización de cambios porcentuales
+- [ ] Mostrar tendencias con iconos y colores
+- [ ] Actualizar tarjetas de métricas en Analytics
+
+### Sistema de Favoritos
+- [x] Crear tabla de favoritos en base de datos
+- [x] Implementar backend de favoritos con router tRPC
+- [ ] Agregar botón de favorito en proyectos
+- [ ] Agregar botón de favorito en plantillas
+- [ ] Agregar botón de favorito en automatizaciones
+- [ ] Crear sección de favoritos en dashboard
 
 ### Testing y Entrega
 - [ ] Escribir tests para nuevas funcionalidades

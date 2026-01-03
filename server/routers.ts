@@ -1176,6 +1176,81 @@ export const appRouter = router({
         return { rendered };
       }),
   }),
+
+  // ============ NOTIFICATIONS ROUTER ============
+  notifications: router({
+    list: protectedProcedure
+      .input(z.object({
+        unreadOnly: z.boolean().optional(),
+      }))
+      .query(async ({ input, ctx }) => {
+        return db.getNotificationsByUserId(ctx.user.id, input.unreadOnly);
+      }),
+
+    unreadCount: protectedProcedure
+      .query(async ({ ctx }) => {
+        return db.getUnreadNotificationCount(ctx.user.id);
+      }),
+
+    markAsRead: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        await db.markNotificationAsRead(input.id);
+        return { success: true };
+      }),
+
+    markAllAsRead: protectedProcedure
+      .mutation(async ({ ctx }) => {
+        await db.markAllNotificationsAsRead(ctx.user.id);
+        return { success: true };
+      }),
+  }),
+
+  // ============ FAVORITES ROUTER ============
+  favorites: router({
+    add: protectedProcedure
+      .input(z.object({
+        itemType: z.enum(["project", "template", "automation"]),
+        itemId: z.number(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        return db.addFavorite({
+          userId: ctx.user.id,
+          itemType: input.itemType,
+          itemId: input.itemId,
+        });
+      }),
+
+    remove: protectedProcedure
+      .input(z.object({
+        itemType: z.enum(["project", "template", "automation"]),
+        itemId: z.number(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        await db.removeFavorite(ctx.user.id, input.itemType, input.itemId);
+        return { success: true };
+      }),
+
+    list: protectedProcedure
+      .input(z.object({
+        itemType: z.enum(["project", "template", "automation"]).optional(),
+      }))
+      .query(async ({ input, ctx }) => {
+        return db.getFavoritesByUserId(ctx.user.id, input.itemType);
+      }),
+
+    check: protectedProcedure
+      .input(z.object({
+        itemType: z.enum(["project", "template", "automation"]),
+        itemId: z.number(),
+      }))
+      .query(async ({ input, ctx }) => {
+        const isFav = await db.isFavorite(ctx.user.id, input.itemType, input.itemId);
+        return { isFavorite: isFav };
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
