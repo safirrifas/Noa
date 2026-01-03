@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Search, TrendingUp, TrendingDown, Minus, Target, Lightbulb, BarChart3, DollarSign, Download } from "lucide-react";
+import { Loader2, Search, TrendingUp, TrendingDown, Minus, Target, Lightbulb, BarChart3, DollarSign, Download, Share2 } from "lucide-react";
+import { ShareModal } from "@/components/ShareModal";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -21,6 +22,8 @@ export default function SeoAnalysis() {
   const [selectedAnalysis, setSelectedAnalysis] = useState<any>(null);
   const [compareMode, setCompareMode] = useState(false);
   const [compareKeywords, setCompareKeywords] = useState<string[]>([""]);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [selectedAnalysisForShare, setSelectedAnalysisForShare] = useState<{ id: number; keyword: string } | null>(null);
 
   const utils = trpc.useUtils();
 
@@ -469,14 +472,28 @@ export default function SeoAnalysis() {
           </CardHeader>
           <CardContent>
             {selectedAnalysis && selectedAnalysis.id && (
-              <div className="mb-4">
+              <div className="mb-4 flex gap-2">
+                <Button
+                  onClick={() => {
+                    setSelectedAnalysisForShare({
+                      id: selectedAnalysis.id,
+                      keyword: selectedAnalysis.keyword
+                    });
+                    setShareModalOpen(true);
+                  }}
+                  variant="outline"
+                  className="flex-1"
+                >
+                  <Share2 className="mr-2 h-4 w-4" />
+                  Compartir
+                </Button>
                 <Button
                   onClick={handleExportPdf}
                   variant="outline"
-                  className="w-full"
+                  className="flex-1"
                 >
                   <Download className="mr-2 h-4 w-4" />
-                  Exportar a PDF
+                  Exportar PDF
                 </Button>
               </div>
             )}
@@ -793,6 +810,16 @@ export default function SeoAnalysis() {
           )}
         </CardContent>
       </Card>
+      
+      {selectedAnalysisForShare && (
+        <ShareModal
+          open={shareModalOpen}
+          onOpenChange={setShareModalOpen}
+          resourceType="seo"
+          resourceId={selectedAnalysisForShare.id}
+          resourceName={`Análisis SEO: ${selectedAnalysisForShare.keyword}`}
+        />
+      )}
     </div>
   );
 }

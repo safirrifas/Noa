@@ -3,10 +3,12 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
-import { FolderKanban, Plus, Loader2, Star } from "lucide-react";
+import { FolderKanban, Plus, Loader2, Star, Share2 } from "lucide-react";
 import { Link } from "wouter";
 import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
+import { ShareModal } from "@/components/ShareModal";
+import { useState } from "react";
 
 export default function Projects() {
   const { isAuthenticated } = useAuth();
@@ -18,6 +20,9 @@ export default function Projects() {
     { enabled: isAuthenticated }
   );
   const utils = trpc.useUtils();
+  
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [selectedProject, setSelectedProject] = useState<{ id: number; name: string } | null>(null);
   
   const addFavoriteMutation = trpc.favorites.add.useMutation({
     onSuccess: () => {
@@ -44,6 +49,13 @@ export default function Projects() {
     } else {
       addFavoriteMutation.mutate({ itemType: "project", itemId: projectId });
     }
+  };
+  
+  const openShareModal = (e: React.MouseEvent, project: { id: number; name: string }) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setSelectedProject(project);
+    setShareModalOpen(true);
   };
 
   return (
@@ -77,6 +89,14 @@ export default function Projects() {
                     <div className="flex items-start justify-between">
                       <FolderKanban className="h-8 w-8 text-primary mb-2" />
                       <div className="flex items-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 -mt-1"
+                          onClick={(e) => openShareModal(e, { id: project.id, name: project.name })}
+                        >
+                          <Share2 className="h-4 w-4 text-muted-foreground" />
+                        </Button>
                         <Button
                           variant="ghost"
                           size="icon"
@@ -146,6 +166,16 @@ export default function Projects() {
           </Card>
         )}
       </div>
+      
+      {selectedProject && (
+        <ShareModal
+          open={shareModalOpen}
+          onOpenChange={setShareModalOpen}
+          resourceType="project"
+          resourceId={selectedProject.id}
+          resourceName={selectedProject.name}
+        />
+      )}
     </DashboardLayout>
   );
 }
