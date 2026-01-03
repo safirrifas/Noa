@@ -1,140 +1,89 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
-import { ActivityLog } from "@/components/ActivityLog";
+import { ActivityLog, ActivityLogEntry } from "@/components/ActivityLog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Activity, TrendingUp } from "lucide-react";
+import { Activity, TrendingUp, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export const ActivityHistory: React.FC = () => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [selectedFilter, setSelectedFilter] = useState<string | null>(null);
+  const utils = trpc.useUtils();
 
-  // Simulamos datos de actividad - en producción vendrían del backend
-  const mockActivities = [
-    {
-      id: 1,
-      userId: 1,
-      resourceType: "project",
-      resourceId: 1,
-      action: "access" as const,
-      metadata: {},
-      createdAt: new Date(Date.now() - 1000 * 60 * 5), // 5 minutos atrás
-      userName: "Carlos",
-      userEmail: "carlos@example.com",
-      ipAddress: "192.168.1.1",
-    },
-    {
-      id: 2,
-      userId: 1,
-      resourceType: "project",
-      resourceId: 1,
-      action: "edit" as const,
-      metadata: { changes: { name: "Test Project", description: "Updated" } },
-      createdAt: new Date(Date.now() - 1000 * 60 * 15), // 15 minutos atrás
-      userName: "Carlos",
-      userEmail: "carlos@example.com",
-    },
-    {
-      id: 3,
-      userId: 2,
-      resourceType: "project",
-      resourceId: 1,
-      action: "access" as const,
-      metadata: {},
-      createdAt: new Date(Date.now() - 1000 * 60 * 30), // 30 minutos atrás
-      userName: "María",
-      userEmail: "maria@example.com",
-      ipAddress: "192.168.1.2",
-    },
-    {
-      id: 4,
-      userId: 1,
-      resourceType: "seo",
-      resourceId: 5,
-      action: "create" as const,
-      metadata: { keyword: "React hooks" },
-      createdAt: new Date(Date.now() - 1000 * 60 * 60), // 1 hora atrás
-      userName: "Carlos",
-      userEmail: "carlos@example.com",
-    },
-    {
-      id: 5,
-      userId: 1,
-      resourceType: "project",
-      resourceId: 1,
-      action: "share" as const,
-      metadata: { sharedWith: "maria@example.com", permission: "edit" },
-      createdAt: new Date(Date.now() - 1000 * 60 * 120), // 2 horas atrás
-      userName: "Carlos",
-      userEmail: "carlos@example.com",
-    },
-    {
-      id: 6,
-      userId: 2,
-      resourceType: "project",
-      resourceId: 1,
-      action: "comment" as const,
-      metadata: { comment: "Excelente trabajo en este proyecto" },
-      createdAt: new Date(Date.now() - 1000 * 60 * 180), // 3 horas atrás
-      userName: "María",
-      userEmail: "maria@example.com",
-    },
-    {
-      id: 7,
-      userId: 1,
-      resourceType: "seo",
-      resourceId: 5,
-      action: "favorite" as const,
-      metadata: {},
-      createdAt: new Date(Date.now() - 1000 * 60 * 240), // 4 horas atrás
-      userName: "Carlos",
-      userEmail: "carlos@example.com",
-    },
-    {
-      id: 8,
-      userId: 1,
-      resourceType: "project",
-      resourceId: 2,
-      action: "create" as const,
-      metadata: { name: "Multimedia Project" },
-      createdAt: new Date(Date.now() - 1000 * 60 * 300), // 5 horas atrás
-      userName: "Carlos",
-      userEmail: "carlos@example.com",
-    },
-  ];
+  // Obtener actividad del usuario desde el backend
+  const { data: activityData, isLoading, refetch } = trpc.activity.getByUser.useQuery(
+    { limit: 100 },
+    { enabled: isAuthenticated }
+  );
 
-  const projectActivities = mockActivities.filter((a) => a.resourceType === "project");
-  const seoActivities = mockActivities.filter((a) => a.resourceType === "seo");
-  const allActivities = mockActivities;
+  // Transformar datos del backend al formato del componente
+  const activities: ActivityLogEntry[] = useMemo(() => {
+    if (!activityData) return [];
+    
+    return activityData.map((log) => ({
+      id: log.id,
+      userId: log.userId,
+      resourceType: log.resourceType,
+      resourceId: log.resourceId,
+      action: log.action as ActivityLogEntry["action"],
+      metadata: log.metadata ? JSON.parse(log.metadata) : undefined,
+      ipAddress: log.ipAddress || undefined,
+      userAgent: log.userAgent || undefined,
+      createdAt: log.createdAt,
+      userName: user?.name || "Usuario",
+      userEmail: user?.email || undefined,
+    }));
+  }, [activityData, user]);
 
-  const getActivityStats = () => {
-    const stats = {
-      total: allActivities.length,
-      today: allActivities.filter((a) => {
-        const date = new Date(a.createdAt);
-        const today = new Date();
-        return date.toDateString() === today.toDateString();
-      }).length,
-      thisWeek: allActivities.filter((a) => {
-        const date = new Date(a.createdAt);
-        const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-        return date > weekAgo;
-      }).length,
-      byAction: Object.entries(
-        allActivities.reduce(
-          (acc, a) => {
-            acc[a.action] = (acc[a.action] || 0) + 1;
-            return acc;
-          },
-          {} as Record<string, number>
-        )
-      ),
+  // Filtrar por tipo de recurso
+  const projectActivities = useMemo(
+    () => activities.filter((a) => a.resourceType === "project"),
+    [activities]
+  );
+  const seoActivities = useMemo(
+    () => activities.filter((a) => a.resourceType === "seo"),
+    [activities]
+  );
+  const diagnosticActivities = useMemo(
+    () => activities.filter((a) => a.resourceType === "diagnostic"),
+    [activities]
+  );
+
+  // Calcular estadísticas
+  const stats = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
+    const todayCount = activities.filter((a) => {
+      const date = new Date(a.createdAt);
+      return date >= today;
+    }).length;
+
+    const thisWeekCount = activities.filter((a) => {
+      const date = new Date(a.createdAt);
+      return date > weekAgo;
+    }).length;
+
+    const byAction = Object.entries(
+      activities.reduce(
+        (acc, a) => {
+          acc[a.action] = (acc[a.action] || 0) + 1;
+          return acc;
+        },
+        {} as Record<string, number>
+      )
+    );
+
+    return {
+      total: activities.length,
+      today: todayCount,
+      thisWeek: thisWeekCount,
+      byAction,
     };
-    return stats;
-  };
-
-  const stats = getActivityStats();
+  }, [activities]);
 
   if (!isAuthenticated) {
     return (
@@ -147,14 +96,25 @@ export const ActivityHistory: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Encabezado */}
-      <div>
-        <h1 className="text-3xl font-bold flex items-center gap-2">
-          <Activity className="w-8 h-8" />
-          Historial de Actividad
-        </h1>
-        <p className="text-gray-600 mt-2">
-          Visualiza todas las acciones realizadas en tus proyectos y análisis
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold flex items-center gap-2">
+            <Activity className="w-8 h-8" />
+            Historial de Actividad
+          </h1>
+          <p className="text-gray-600 mt-2">
+            Visualiza todas las acciones realizadas en tus proyectos y análisis
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => refetch()}
+          disabled={isLoading}
+        >
+          <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? "animate-spin" : ""}`} />
+          Actualizar
+        </Button>
       </div>
 
       {/* Estadísticas */}
@@ -193,12 +153,15 @@ export const ActivityHistory: React.FC = () => {
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
               <TrendingUp className="w-4 h-4" />
-              Tendencia
+              Por Recurso
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">↑ 23%</div>
-            <p className="text-xs text-gray-500 mt-1">vs semana anterior</p>
+            <div className="text-sm space-y-1">
+              <p>Proyectos: <span className="font-bold">{projectActivities.length}</span></p>
+              <p>SEO: <span className="font-bold">{seoActivities.length}</span></p>
+              <p>Diagnósticos: <span className="font-bold">{diagnosticActivities.length}</span></p>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -213,9 +176,9 @@ export const ActivityHistory: React.FC = () => {
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="all" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="all">
-                Todas ({allActivities.length})
+                Todas ({activities.length})
               </TabsTrigger>
               <TabsTrigger value="projects">
                 Proyectos ({projectActivities.length})
@@ -223,11 +186,15 @@ export const ActivityHistory: React.FC = () => {
               <TabsTrigger value="seo">
                 SEO ({seoActivities.length})
               </TabsTrigger>
+              <TabsTrigger value="diagnostics">
+                Diagnósticos ({diagnosticActivities.length})
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="all" className="mt-6">
               <ActivityLog
-                activities={allActivities}
+                activities={activities}
+                isLoading={isLoading}
                 onFilterChange={setSelectedFilter}
               />
             </TabsContent>
@@ -235,6 +202,7 @@ export const ActivityHistory: React.FC = () => {
             <TabsContent value="projects" className="mt-6">
               <ActivityLog
                 activities={projectActivities}
+                isLoading={isLoading}
                 onFilterChange={setSelectedFilter}
               />
             </TabsContent>
@@ -242,6 +210,15 @@ export const ActivityHistory: React.FC = () => {
             <TabsContent value="seo" className="mt-6">
               <ActivityLog
                 activities={seoActivities}
+                isLoading={isLoading}
+                onFilterChange={setSelectedFilter}
+              />
+            </TabsContent>
+
+            <TabsContent value="diagnostics" className="mt-6">
+              <ActivityLog
+                activities={diagnosticActivities}
+                isLoading={isLoading}
                 onFilterChange={setSelectedFilter}
               />
             </TabsContent>
@@ -249,22 +226,35 @@ export const ActivityHistory: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Detalles de acciones */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Resumen por Tipo de Acción</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {stats.byAction.map(([action, count]) => (
-              <div key={action} className="p-3 bg-gray-50 rounded-lg text-center">
-                <p className="text-2xl font-bold text-blue-600">{count}</p>
-                <p className="text-sm text-gray-600 capitalize mt-1">{action}</p>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+      {/* Resumen por tipo de acción */}
+      {stats.byAction.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Resumen por Tipo de Acción</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {stats.byAction.map(([action, count]) => (
+                <div key={action} className="p-3 bg-gray-50 rounded-lg text-center">
+                  <p className="text-2xl font-bold text-blue-600">{count}</p>
+                  <p className="text-sm text-gray-600 capitalize mt-1">{action}</p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Mensaje cuando no hay actividad */}
+      {!isLoading && activities.length === 0 && (
+        <Card className="p-8 text-center">
+          <Activity className="w-12 h-12 mx-auto text-gray-300 mb-4" />
+          <p className="text-gray-500 mb-2">No hay actividad registrada aún</p>
+          <p className="text-sm text-gray-400">
+            Las acciones como ver proyectos, editar análisis SEO y compartir recursos se registrarán aquí
+          </p>
+        </Card>
+      )}
     </div>
   );
 };

@@ -7,16 +7,34 @@ import { useRoute, useLocation } from "wouter";
 import { Loader2, ArrowLeft, FileText, Code, History } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
+import { useEffect, useRef } from "react";
 
 export default function ProjectDetail() {
   const [, params] = useRoute("/projects/:id");
   const [, setLocation] = useLocation();
   const projectId = params?.id ? parseInt(params.id) : 0;
+  const hasLoggedAccess = useRef(false);
+
+  // Mutation para registrar actividad
+  const registerActivity = trpc.activity.register.useMutation();
 
   const { data: project, isLoading } = trpc.projects.getById.useQuery(
     { id: projectId },
     { enabled: projectId > 0 }
   );
+
+  // Registrar acceso al proyecto cuando se carga
+  useEffect(() => {
+    if (project && projectId > 0 && !hasLoggedAccess.current) {
+      hasLoggedAccess.current = true;
+      registerActivity.mutate({
+        resourceType: "project",
+        resourceId: projectId,
+        action: "access",
+        metadata: { projectName: project.name },
+      });
+    }
+  }, [project, projectId]);
 
   const { data: extractions } = trpc.extractions.byProject.useQuery(
     { projectId },

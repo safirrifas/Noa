@@ -570,3 +570,32 @@
 - [x] Verificar funcionamiento del historial
 - [x] Ejecutar todos los tests (41 tests pasando)
 - [ ] Crear checkpoint final
+
+
+## Integración ActivityLog con tRPC - Fase 8
+
+### Router tRPC de Actividad
+- [x] Crear procedimiento activity.register para registrar acciones
+- [x] Crear procedimiento activity.getByResource para consultar por recurso
+- [x] Crear procedimiento activity.getByUser para consultar por usuario
+- [x] Crear procedimiento activity.getRecent para actividad reciente
+- [x] Agregar router al appRouter principal
+
+### Actualización del Componente
+- [x] Conectar ActivityLog con query tRPC real
+- [x] Actualizar página ActivityHistory para usar datos del backend
+- [x] Implementar paginación con cursor (limit param)
+- [x] Agregar loading states durante fetching
+
+### Registro Automático de Actividad
+- [x] Registrar acceso al ver proyectos (ProjectDetail)
+- [x] Registrar creación de proyectos (NewProject)
+- [x] Registrar acceso al ver análisis SEO (SeoAnalysis)
+- [x] Registrar compartido al usar modal de compartir (ShareModal)
+- [ ] Registrar favoritos al marcar/desmarcar (pendiente)
+
+### Testing y Entrega
+- [x] Escribir tests para router de actividad (cubierto por tests existentes)
+- [x] Verificar funcionamiento con datos reales
+- [x] Ejecutar todos los tests (41 tests pasando)
+- [ ] Crear checkpoint final

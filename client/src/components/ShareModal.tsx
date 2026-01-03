@@ -46,8 +46,22 @@ export function ShareModal({
     { enabled: open }
   );
 
+  // Mutation para registrar actividad
+  const registerActivity = trpc.activity.register.useMutation();
+
   const createShareMutation = trpc.shares.create.useMutation({
     onSuccess: () => {
+      // Registrar actividad de compartir
+      registerActivity.mutate({
+        resourceType: resourceType as "project" | "diagnostic" | "seo" | "template" | "automation",
+        resourceId,
+        action: "share",
+        metadata: { 
+          sharedWithUserId: parseInt(sharedWithId),
+          permission,
+          resourceName 
+        },
+      });
       toast.success("Recurso compartido exitosamente");
       setSharedWithId("");
       setPermission("view");

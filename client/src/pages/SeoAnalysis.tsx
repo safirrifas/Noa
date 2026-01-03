@@ -16,6 +16,7 @@ import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { jsPDF } from "jspdf";
+import { useEffect, useRef } from "react";
 
 export default function SeoAnalysis() {
   const { isAuthenticated } = useAuth();
@@ -29,6 +30,10 @@ export default function SeoAnalysis() {
 
   const utils = trpc.useUtils();
   const { user } = useAuth();
+  const lastLoggedAnalysisId = useRef<number | null>(null);
+  
+  // Mutation para registrar actividad
+  const registerActivity = trpc.activity.register.useMutation();
   
   // Hook de permisos para el análisis seleccionado
   const { isOwner, permission, canEdit } = useResourcePermissions(
@@ -36,6 +41,19 @@ export default function SeoAnalysis() {
     selectedAnalysis?.id,
     selectedAnalysis?.userId
   );
+
+  // Registrar acceso cuando se selecciona un análisis
+  useEffect(() => {
+    if (selectedAnalysis?.id && selectedAnalysis.id !== lastLoggedAnalysisId.current) {
+      lastLoggedAnalysisId.current = selectedAnalysis.id;
+      registerActivity.mutate({
+        resourceType: "seo",
+        resourceId: selectedAnalysis.id,
+        action: "access",
+        metadata: { keyword: selectedAnalysis.keyword },
+      });
+    }
+  }, [selectedAnalysis?.id]);
 
   const { data: analyses = [], isLoading: loadingHistory } = trpc.seo.list.useQuery(
     {},

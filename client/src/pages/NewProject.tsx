@@ -17,8 +17,18 @@ export default function NewProject() {
   const [description, setDescription] = useState("");
   const [type, setType] = useState<"extraction" | "generation" | "mixed">("mixed");
 
+  // Mutation para registrar actividad
+  const registerActivity = trpc.activity.register.useMutation();
+
   const createProject = trpc.projects.create.useMutation({
     onSuccess: (data) => {
+      // Registrar actividad de creación
+      registerActivity.mutate({
+        resourceType: "project",
+        resourceId: data.id,
+        action: "create",
+        metadata: { projectName: data.name, projectType: data.type },
+      });
       toast.success("Proyecto creado exitosamente");
       setLocation(`/projects/${data.id}`);
     },
