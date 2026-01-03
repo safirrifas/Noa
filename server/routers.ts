@@ -830,6 +830,246 @@ export const appRouter = router({
         }
       }),
   }),
+
+  // ============ SENTIMENT ANALYSIS ROUTER ============
+  sentiment: router({
+    analyze: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        sourceType: z.enum(["extraction", "transcription", "text"]),
+        sourceId: z.number().optional(),
+        content: z.string(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const { analyzeSentiment } = await import("./sentiment");
+        const result = await analyzeSentiment(input.content);
+        
+        // Save to database
+        const analysis = await db.createSentimentAnalysis({
+          projectId: input.projectId,
+          sourceType: input.sourceType,
+          sourceId: input.sourceId || null,
+          content: input.content,
+          sentiment: result.sentiment,
+          confidence: result.confidence,
+          emotions: JSON.stringify(result.emotions),
+          keywords: JSON.stringify(result.keywords),
+          userId: ctx.user.id,
+        });
+        
+        return {
+          ...analysis,
+          emotions: result.emotions,
+          keywords: result.keywords,
+          summary: result.summary,
+        };
+      }),
+
+    list: protectedProcedure
+      .input(z.object({
+        projectId: z.number().optional(),
+      }))
+      .query(async ({ input, ctx }) => {
+        return db.getSentimentAnalysesByUserId(ctx.user.id, input.projectId);
+      }),
+  }),
+
+  // ============ WEB INTEGRATIONS ROUTER ============
+  webIntegrations: router({
+    create: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        platform: z.enum(["wordpress", "prestashop", "custom"]),
+        name: z.string(),
+        url: z.string().url(),
+        credentials: z.record(z.string(), z.any()),
+        config: z.record(z.string(), z.any()).optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        return db.createWebIntegration({
+          ...input,
+          credentials: JSON.stringify(input.credentials),
+          config: input.config ? JSON.stringify(input.config) : null,
+          userId: ctx.user.id,
+        });
+      }),
+
+    list: protectedProcedure
+      .input(z.object({
+        projectId: z.number().optional(),
+      }))
+      .query(async ({ input, ctx }) => {
+        return db.getWebIntegrationsByUserId(ctx.user.id, input.projectId);
+      }),
+
+    test: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const integration = await db.getWebIntegrationById(input.id);
+        if (!integration || integration.userId !== ctx.user.id) {
+          throw new TRPCError({ code: "NOT_FOUND" });
+        }
+
+        const { WordPressClient, PrestaShopClient } = await import("./webIntegrations");
+        const credentials = JSON.parse(integration.credentials || "{}");
+
+        try {
+          if (integration.platform === "wordpress") {
+            const client = new WordPressClient(credentials);
+            await client.getSiteInfo();
+          } else if (integration.platform === "prestashop") {
+            const client = new PrestaShopClient(credentials);
+            await client.getProducts({ limit: 1 });
+          }
+
+          await db.updateWebIntegration(input.id, {
+            status: "active",
+            lastSync: new Date(),
+          });
+
+          return { success: true };
+        } catch (error) {
+          await db.updateWebIntegration(input.id, {
+            status: "error",
+          });
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: error instanceof Error ? error.message : "Test failed",
+          });
+        }
+      }),
+  }),
+
+  // ============ WEB AUTOMATION ROUTER ============
+  webAutomation: router({
+    execute: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        integrationId: z.number().optional(),
+        name: z.string(),
+        url: z.string().url(),
+        actions: z.array(z.object({
+          type: z.enum(["navigate", "click", "type", "select", "wait", "screenshot", "extract"]),
+          selector: z.string().optional(),
+          value: z.string().optional(),
+          timeout: z.number().optional(),
+        })),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        // Create automation record
+        const automation = await db.createWebAutomation({
+          projectId: input.projectId,
+          integrationId: input.integrationId || null,
+          name: input.name,
+          url: input.url,
+          actions: JSON.stringify(input.actions),
+          userId: ctx.user.id,
+        });
+
+        // Execute automation
+        const { runWebAutomation } = await import("./webAutomation");
+        try {
+          await db.updateWebAutomation(automation.id, { status: "running" });
+          const result = await runWebAutomation(input.url, input.actions);
+
+          await db.updateWebAutomation(automation.id, {
+            status: result.success ? "completed" : "failed",
+            result: JSON.stringify(result.data),
+            error: result.error || null,
+            completedAt: new Date(),
+          });
+
+          return {
+            id: automation.id,
+            ...result,
+          };
+        } catch (error) {
+          await db.updateWebAutomation(automation.id, {
+            status: "failed",
+            error: error instanceof Error ? error.message : "Unknown error",
+            completedAt: new Date(),
+          });
+          throw error;
+        }
+      }),
+
+    list: protectedProcedure
+      .input(z.object({
+        projectId: z.number().optional(),
+      }))
+      .query(async ({ input, ctx }) => {
+        return db.getWebAutomationsByUserId(ctx.user.id, input.projectId);
+      }),
+  }),
+
+  // ============ CUSTOM TEMPLATES ROUTER ============
+  customTemplates: router({
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string(),
+        description: z.string().optional(),
+        category: z.enum(["code", "config", "document", "api"]),
+        language: z.string().optional(),
+        template: z.string(),
+        variables: z.array(z.object({
+          name: z.string(),
+          type: z.string(),
+          default: z.any().optional(),
+          required: z.boolean(),
+        })).optional(),
+        conditions: z.any().optional(),
+        isPublic: z.boolean().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        return db.createCustomTemplate({
+          ...input,
+          variables: input.variables ? JSON.stringify(input.variables) : null,
+          conditions: input.conditions ? JSON.stringify(input.conditions) : null,
+          isPublic: input.isPublic ? 1 : 0,
+          userId: ctx.user.id,
+        });
+      }),
+
+    list: protectedProcedure
+      .input(z.object({
+        category: z.enum(["code", "config", "document", "api"]).optional(),
+        includePublic: z.boolean().optional(),
+      }))
+      .query(async ({ input, ctx }) => {
+        return db.getCustomTemplatesByUserId(ctx.user.id, input.category, input.includePublic);
+      }),
+
+    render: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        variables: z.record(z.string(), z.any()),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const template = await db.getCustomTemplateById(input.id);
+        if (!template) {
+          throw new TRPCError({ code: "NOT_FOUND" });
+        }
+        if (template.userId !== ctx.user.id && template.isPublic !== 1) {
+          throw new TRPCError({ code: "FORBIDDEN" });
+        }
+
+        // Simple template rendering (replace {{variable}} with values)
+        let rendered = template.template;
+        for (const [key, value] of Object.entries(input.variables)) {
+          const regex = new RegExp(`\\{\\{\\s*${key}\\s*\\}\\}`, "g");
+          rendered = rendered.replace(regex, String(value));
+        }
+
+        // Increment usage count
+        await db.updateCustomTemplate(input.id, {
+          usageCount: template.usageCount + 1,
+        });
+
+        return { rendered };
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

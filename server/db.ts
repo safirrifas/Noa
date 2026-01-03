@@ -1,4 +1,4 @@
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { 
   InsertUser, users, 
@@ -9,7 +9,11 @@ import {
   chatHistory, InsertChatHistory, ChatHistory,
   projectVersions, InsertProjectVersion, ProjectVersion,
   imageRecognitions, InsertImageRecognition, ImageRecognition,
-  voiceRecognitions, InsertVoiceRecognition, VoiceRecognition
+  voiceRecognitions, InsertVoiceRecognition, VoiceRecognition,
+  sentimentAnalyses, InsertSentimentAnalysis, SentimentAnalysis,
+  webIntegrations, InsertWebIntegration, WebIntegration,
+  webAutomations, InsertWebAutomation, WebAutomation,
+  customTemplates, InsertCustomTemplate, CustomTemplate
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -397,4 +401,159 @@ export async function updateVoiceRecognition(recognitionId: number, updates: Par
   if (!db) throw new Error("Database not available");
 
   await db.update(voiceRecognitions).set(updates).where(eq(voiceRecognitions.id, recognitionId));
+}
+
+// ============ SENTIMENT ANALYSIS HELPERS ============
+
+export async function createSentimentAnalysis(analysis: InsertSentimentAnalysis): Promise<SentimentAnalysis> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(sentimentAnalyses).values(analysis);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(sentimentAnalyses).where(eq(sentimentAnalyses.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created sentiment analysis");
+  
+  return created[0];
+}
+
+export async function getSentimentAnalysesByUserId(userId: number, projectId?: number): Promise<SentimentAnalysis[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  if (projectId) {
+    return db.select().from(sentimentAnalyses)
+      .where(and(eq(sentimentAnalyses.userId, userId), eq(sentimentAnalyses.projectId, projectId)))
+      .orderBy(desc(sentimentAnalyses.createdAt));
+  }
+
+  return db.select().from(sentimentAnalyses).where(eq(sentimentAnalyses.userId, userId)).orderBy(desc(sentimentAnalyses.createdAt));
+}
+
+// ============ WEB INTEGRATIONS HELPERS ============
+
+export async function createWebIntegration(integration: InsertWebIntegration): Promise<WebIntegration> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(webIntegrations).values(integration);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(webIntegrations).where(eq(webIntegrations.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created web integration");
+  
+  return created[0];
+}
+
+export async function getWebIntegrationsByUserId(userId: number, projectId?: number): Promise<WebIntegration[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  if (projectId) {
+    return db.select().from(webIntegrations)
+      .where(and(eq(webIntegrations.userId, userId), eq(webIntegrations.projectId, projectId)))
+      .orderBy(desc(webIntegrations.createdAt));
+  }
+
+  return db.select().from(webIntegrations).where(eq(webIntegrations.userId, userId)).orderBy(desc(webIntegrations.createdAt));
+}
+
+export async function getWebIntegrationById(id: number): Promise<WebIntegration | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db.select().from(webIntegrations).where(eq(webIntegrations.id, id)).limit(1);
+  return result[0];
+}
+
+export async function updateWebIntegration(id: number, updates: Partial<InsertWebIntegration>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(webIntegrations).set(updates).where(eq(webIntegrations.id, id));
+}
+
+// ============ WEB AUTOMATION HELPERS ============
+
+export async function createWebAutomation(automation: InsertWebAutomation): Promise<WebAutomation> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(webAutomations).values(automation);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(webAutomations).where(eq(webAutomations.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created web automation");
+  
+  return created[0];
+}
+
+export async function getWebAutomationsByUserId(userId: number, projectId?: number): Promise<WebAutomation[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  if (projectId) {
+    return db.select().from(webAutomations)
+      .where(and(eq(webAutomations.userId, userId), eq(webAutomations.projectId, projectId)))
+      .orderBy(desc(webAutomations.createdAt));
+  }
+
+  return db.select().from(webAutomations).where(eq(webAutomations.userId, userId)).orderBy(desc(webAutomations.createdAt));
+}
+
+export async function updateWebAutomation(id: number, updates: Partial<InsertWebAutomation>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(webAutomations).set(updates).where(eq(webAutomations.id, id));
+}
+
+// ============ CUSTOM TEMPLATES HELPERS ============
+
+export async function createCustomTemplate(template: InsertCustomTemplate): Promise<CustomTemplate> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(customTemplates).values(template);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(customTemplates).where(eq(customTemplates.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created custom template");
+  
+  return created[0];
+}
+
+export async function getCustomTemplatesByUserId(userId: number, category?: string, includePublic?: boolean): Promise<CustomTemplate[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  let conditions = [eq(customTemplates.userId, userId)];
+  
+  if (includePublic) {
+    conditions = [or(eq(customTemplates.userId, userId), eq(customTemplates.isPublic, 1))!];
+  }
+
+  if (category) {
+    return db.select().from(customTemplates)
+      .where(and(...conditions, eq(customTemplates.category, category as any)))
+      .orderBy(desc(customTemplates.createdAt));
+  }
+
+  return db.select().from(customTemplates).where(and(...conditions)).orderBy(desc(customTemplates.createdAt));
+}
+
+export async function getCustomTemplateById(id: number): Promise<CustomTemplate | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db.select().from(customTemplates).where(eq(customTemplates.id, id)).limit(1);
+  return result[0];
+}
+
+export async function updateCustomTemplate(id: number, updates: Partial<InsertCustomTemplate>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(customTemplates).set(updates).where(eq(customTemplates.id, id));
 }

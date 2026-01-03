@@ -19,7 +19,91 @@ export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
 /**
- * Projects table - stores AI projects created by users
+ * Tabla de análisis de sentimientos
+ */
+export const sentimentAnalyses = mysqlTable("sentiment_analyses", {
+  id: int("id").autoincrement().primaryKey(),
+  projectId: int("project_id").notNull(),
+  sourceType: mysqlEnum("source_type", ["extraction", "transcription", "text"]).notNull(),
+  sourceId: int("source_id"),
+  content: text("content").notNull(),
+  sentiment: mysqlEnum("sentiment", ["positive", "negative", "neutral", "mixed"]).notNull(),
+  confidence: int("confidence").notNull(), // 0-100
+  emotions: text("emotions"), // JSON: {joy: 0.8, sadness: 0.1, ...}
+  keywords: text("keywords"), // JSON array
+  userId: int("user_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export type SentimentAnalysis = typeof sentimentAnalyses.$inferSelect;
+export type InsertSentimentAnalysis = typeof sentimentAnalyses.$inferInsert;
+
+/**
+ * Tabla de integraciones web
+ */
+export const webIntegrations = mysqlTable("web_integrations", {
+  id: int("id").autoincrement().primaryKey(),
+  projectId: int("project_id").notNull(),
+  platform: mysqlEnum("platform", ["wordpress", "prestashop", "custom"]).notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  url: text("url").notNull(),
+  credentials: text("credentials"), // JSON encrypted
+  status: mysqlEnum("status", ["active", "inactive", "error"]).default("active").notNull(),
+  lastSync: timestamp("last_sync"),
+  config: text("config"), // JSON
+  userId: int("user_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export type WebIntegration = typeof webIntegrations.$inferSelect;
+export type InsertWebIntegration = typeof webIntegrations.$inferInsert;
+
+/**
+ * Tabla de plantillas personalizables
+ */
+export const customTemplates = mysqlTable("custom_templates", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  category: mysqlEnum("category", ["code", "config", "document", "api"]).notNull(),
+  language: varchar("language", { length: 50 }),
+  template: text("template").notNull(), // Template content with variables
+  variables: text("variables"), // JSON: [{name, type, default, required}]
+  conditions: text("conditions"), // JSON: conditional logic
+  isPublic: int("is_public").default(0).notNull(), // 0 = private, 1 = public
+  userId: int("user_id").notNull(),
+  usageCount: int("usage_count").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export type CustomTemplate = typeof customTemplates.$inferSelect;
+export type InsertCustomTemplate = typeof customTemplates.$inferInsert;
+
+/**
+ * Tabla de acciones de navegación web automatizada
+ */
+export const webAutomations = mysqlTable("web_automations", {
+  id: int("id").autoincrement().primaryKey(),
+  projectId: int("project_id").notNull(),
+  integrationId: int("integration_id"),
+  name: varchar("name", { length: 255 }).notNull(),
+  url: text("url").notNull(),
+  actions: text("actions").notNull(), // JSON: [{type, selector, value}]
+  status: mysqlEnum("status", ["pending", "running", "completed", "failed"]).default("pending").notNull(),
+  result: text("result"),
+  error: text("error"),
+  userId: int("user_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  completedAt: timestamp("completed_at"),
+});
+
+export type WebAutomation = typeof webAutomations.$inferSelect;
+export type InsertWebAutomation = typeof webAutomations.$inferInsert;
+
+/**
+ * Tabla de proyectos de IA creados por usuarios
  */
 export const projects = mysqlTable("projects", {
   id: int("id").autoincrement().primaryKey(),

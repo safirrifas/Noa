@@ -130,4 +130,42 @@
 - [x] Agregar procesamiento por lotes en backend
 - [x] Crear UI de procesamiento por lotes con barra de progreso
 - [x] Escribir tests para nuevas funcionalidades
+- [x] Crear checkpoint final
+
+## Funcionalidades Avanzadas
+
+### Análisis de Sentimientos
+- [x] Actualizar esquema de base de datos para análisis de sentimientos
+- [x] Implementar backend de análisis de sentimientos con IA
+- [x] Crear visualizaciones de emociones y métricas
+- [x] Integrar análisis en extracciones y transcripciones
+
+### Integraciones Web
+- [x] Actualizar esquema para credenciales de integraciones
+- [x] Implementar integración con WordPress API
+- [x] Implementar integración con PrestaShop API
+- [x] Crear sistema de navegación web automatizada
+- [x] Implementar acceso a paneles de administración
+- [x] Crear scraping avanzado con autenticación
+
+### Sistema de Plantillas Personalizables
+- [x] Actualizar esquema para plantillas de usuario
+- [x] Implementar backend de gestión de plantillas
+- [ ] Crear editor visual de plantillas
+- [x] Implementar variables dinámicas
+- [x] Implementar lógica condicional en plantillas
+- [x] Permitir compartir plantillas entre usuarios
+
+### Interfaces de Usuario
+- [ ] Crear página de análisis de sentimientos
+- [ ] Crear página de integraciones web
+- [ ] Crear página de configuración de WordPress
+- [ ] Crear página de configuración de PrestaShop
+- [ ] Crear editor de plantillas con preview en tiempo real
+- [ ] Crear página de navegación web automatizada
+
+### Testing y Entrega
+- [ ] Escribir tests para análisis de sentimientos
+- [ ] Escribir tests para integraciones web
+- [ ] Escribir tests para plantillas personalizables
 - [ ] Crear checkpoint final

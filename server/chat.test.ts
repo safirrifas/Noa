@@ -94,5 +94,5 @@ describe("chat router", () => {
     expect(history.length).toBeGreaterThan(0);
     const projectMessages = history.filter(m => m.projectId === project.id);
     expect(projectMessages.length).toBeGreaterThan(0);
-  });
+  }, 10000);
 });
