@@ -6,6 +6,7 @@ import { getLoginUrl } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { Bot, Code, Database, FileText, Sparkles, FolderKanban, Mic, Image, Download, Heart, Globe, Zap, BarChart, FileCode, Activity } from "lucide-react";
 import { Link } from "wouter";
+import { RecentActivityWidget } from "@/components/RecentActivityWidget";
 
 export default function Home() {
   const { user, loading, isAuthenticated } = useAuth();
@@ -320,6 +321,9 @@ export default function Home() {
               )}
             </CardContent>
           </Card>
+
+          {/* Widget de Actividad Reciente */}
+          <RecentActivityWidget />
         </div>
       </div>
     </DashboardLayout>

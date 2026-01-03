@@ -599,3 +599,23 @@
 - [x] Verificar funcionamiento con datos reales
 - [x] Ejecutar todos los tests (41 tests pasando)
 - [ ] Crear checkpoint final
+
+
+## Widget de Actividad Reciente - Fase 9
+
+### Componente RecentActivityWidget
+- [x] Crear componente RecentActivityWidget compacto
+- [x] Mostrar últimas 5 actividades del usuario
+- [x] Implementar mini-timeline visual con iconos
+- [x] Agregar timestamps relativos (hace X minutos)
+- [x] Incluir enlace "Ver todo" a página de historial
+
+### Integración en Dashboard
+- [x] Agregar widget en página Home
+- [x] Posicionar junto a otras estadísticas
+- [x] Asegurar diseño responsive
+
+### Testing y Entrega
+- [x] Verificar funcionamiento del widget
+- [x] Ejecutar tests (41 tests pasando)
+- [ ] Crear checkpoint
