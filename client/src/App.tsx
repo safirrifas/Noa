@@ -14,6 +14,7 @@ import Templates from "./pages/Templates";
 import Chat from "./pages/Chat";
 import VoiceRecognition from "./pages/VoiceRecognition";
 import ImageRecognition from "./pages/ImageRecognition";
+import Export from "./pages/Export";
 
 function Router() {
   return (
@@ -28,6 +29,7 @@ function Router() {
       <Route path={"/chat"} component={Chat} />
       <Route path={"/voice"} component={VoiceRecognition} />
       <Route path={"/image"} component={ImageRecognition} />
+      <Route path={"/export"} component={Export} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
     </Switch>
@@ -37,7 +39,9 @@ function Router() {
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider defaultTheme="dark">
+      <ThemeProvider
+        defaultTheme="light"
+      >
         <TooltipProvider>
           <Toaster />
           <Router />

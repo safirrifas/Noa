@@ -89,7 +89,7 @@
 ## Entrega Final
 - [x] Verificar todas las funcionalidades
 - [x] Optimizar rendimiento
-- [ ] Crear checkpoint final
+- [x] Crear checkpoint final
 - [x] Preparar documentación de entrega
 - [x] Escribir tests para módulos extractivos
 - [x] Escribir tests para módulos generativos
@@ -117,3 +117,17 @@
 - [x] Escribir tests para reconocimiento de imagen
 - [x] Escribir tests para reconocimiento de voz
 - [x] Crear checkpoint final con nuevas funcionalidades
+
+## Mejoras de UI y Funcionalidades Avanzadas
+- [x] Cambiar tema a colores claros, blancos y relajados
+- [x] Actualizar paleta de colores en index.css
+- [x] Cambiar tema por defecto a light en App.tsx
+- [x] Mejorar página de Extracciones con formularios completos
+- [x] Mejorar página de Generaciones con formularios completos
+- [x] Crear página de Exportación dedicada
+- [x] Implementar preview de exportación
+- [x] Implementar descarga de archivos exportados
+- [x] Agregar procesamiento por lotes en backend
+- [x] Crear UI de procesamiento por lotes con barra de progreso
+- [x] Escribir tests para nuevas funcionalidades
+- [ ] Crear checkpoint final
