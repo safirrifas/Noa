@@ -502,3 +502,35 @@
 - [x] Verificar funcionamiento de modales
 - [x] Ejecutar tests (41 tests pasando)
 - [ ] Crear checkpoint final
+
+
+## Lógica de Permisos Frontend - Fase 5
+
+### Hook de Permisos
+- [x] Crear hook useResourcePermissions
+- [x] Implementar verificación de propiedad de recurso
+- [x] Implementar verificación de permisos compartidos
+- [x] Retornar estado: isOwner, permission, canEdit, canView
+
+### Badges Visuales
+- [x] Crear componente ResourcePermissionBadge
+- [x] Mostrar badge "Propio" para recursos del usuario
+- [x] Mostrar badge "Compartido - Ver" para recursos con permiso view
+- [x] Mostrar badge "Compartido - Editar" para recursos con permiso edit
+
+### Aplicación en Proyectos
+- [x] Integrar hook de permisos en página de proyectos
+- [x] Mostrar badge de permisos en tarjetas de proyectos
+- [x] Deshabilitar botones de edición para usuarios sin permiso
+- [x] Mostrar mensaje informativo al intentar editar sin permisos
+
+### Aplicación en Análisis SEO
+- [x] Integrar hook de permisos en página de análisis SEO
+- [x] Mostrar badge de permisos en resultados de análisis
+- [x] Deshabilitar botón de compartir para usuarios sin permiso edit
+- [x] Mostrar mensaje informativo sobre permisos
+
+### Testing y Entrega
+- [x] Verificar funcionamiento de permisos
+- [x] Ejecutar tests (41 tests pasando)
+- [ ] Crear checkpoint final

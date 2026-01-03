@@ -8,7 +8,102 @@ import { Link } from "wouter";
 import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
 import { ShareModal } from "@/components/ShareModal";
+import { ResourcePermissionBadge } from "@/components/ResourcePermissionBadge";
+import { useResourcePermissions } from "@/hooks/useResourcePermissions";
 import { useState } from "react";
+import { toast } from "sonner";
+
+interface ProjectCardProps {
+  project: any;
+  isFavorite: boolean;
+  onToggleFavorite: (e: React.MouseEvent, projectId: number) => void;
+  onOpenShareModal: (e: React.MouseEvent, project: { id: number; name: string }) => void;
+}
+
+function ProjectCard({ project, isFavorite, onToggleFavorite, onOpenShareModal }: ProjectCardProps) {
+  const { user } = useAuth();
+  const { isOwner, permission, canEdit } = useResourcePermissions(
+    "project",
+    project.id,
+    project.userId
+  );
+
+  const handleShareClick = (e: React.MouseEvent) => {
+    if (!canEdit) {
+      e.preventDefault();
+      e.stopPropagation();
+      toast.error("No tienes permisos para compartir este proyecto");
+      return;
+    }
+    onOpenShareModal(e, { id: project.id, name: project.name });
+  };
+
+  return (
+    <Link href={`/projects/${project.id}`}>
+      <Card className="h-full hover:border-primary/50 transition-all cursor-pointer group">
+        <CardHeader>
+          <div className="flex items-start justify-between">
+            <FolderKanban className="h-8 w-8 text-primary mb-2" />
+            <div className="flex items-center gap-2 flex-wrap">
+              <ResourcePermissionBadge isOwner={isOwner} permission={permission} />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 -mt-1"
+                onClick={handleShareClick}
+                disabled={!canEdit}
+              >
+                <Share2 className={`h-4 w-4 ${canEdit ? "text-muted-foreground" : "text-muted-foreground/50"}`} />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 -mt-1"
+                onClick={(e) => onToggleFavorite(e, project.id)}
+              >
+                <Star
+                  className={`h-4 w-4 ${
+                    isFavorite
+                      ? "fill-yellow-400 text-yellow-400"
+                      : "text-muted-foreground"
+                  }`}
+                />
+              </Button>
+              <span className={`px-2 py-1 text-xs rounded-full ${
+                project.status === "active"
+                  ? "bg-primary/10 text-primary"
+                  : project.status === "completed"
+                  ? "bg-green-500/10 text-green-500"
+                  : "bg-muted text-muted-foreground"
+              }`}>
+                {project.status === "active" ? "Activo" : project.status === "completed" ? "Completado" : "Archivado"}
+              </span>
+            </div>
+          </div>
+          <CardTitle className="text-foreground group-hover:text-primary transition-colors">
+            {project.name}
+          </CardTitle>
+          <CardDescription className="line-clamp-2">
+            {project.description || "Sin descripción"}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between text-sm text-muted-foreground">
+            <span className="capitalize">
+              {project.type === "extraction" ? "Extracción" : project.type === "generation" ? "Generación" : "Mixto"}
+            </span>
+            <span>
+              {formatDistanceToNow(new Date(project.updatedAt), { 
+                addSuffix: true,
+                locale: es 
+              })}
+            </span>
+          </div>
+        </CardContent>
+      </Card>
+    </Link>
+  );
+}
 
 export default function Projects() {
   const { isAuthenticated } = useAuth();
@@ -83,67 +178,13 @@ export default function Projects() {
         ) : projects && projects.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {projects.map((project) => (
-              <Link key={project.id} href={`/projects/${project.id}`}>
-                <Card className="h-full hover:border-primary/50 transition-all cursor-pointer group">
-                  <CardHeader>
-                    <div className="flex items-start justify-between">
-                      <FolderKanban className="h-8 w-8 text-primary mb-2" />
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 -mt-1"
-                          onClick={(e) => openShareModal(e, { id: project.id, name: project.name })}
-                        >
-                          <Share2 className="h-4 w-4 text-muted-foreground" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 -mt-1"
-                          onClick={(e) => toggleFavorite(e, project.id)}
-                        >
-                          <Star
-                            className={`h-4 w-4 ${
-                              isFavorite(project.id)
-                                ? "fill-yellow-400 text-yellow-400"
-                                : "text-muted-foreground"
-                            }`}
-                          />
-                        </Button>
-                        <span className={`px-2 py-1 text-xs rounded-full ${
-                        project.status === "active"
-                          ? "bg-primary/10 text-primary"
-                          : project.status === "completed"
-                          ? "bg-green-500/10 text-green-500"
-                          : "bg-muted text-muted-foreground"
-                      }`}>
-                        {project.status === "active" ? "Activo" : project.status === "completed" ? "Completado" : "Archivado"}
-                      </span>
-                      </div>
-                    </div>
-                    <CardTitle className="text-foreground group-hover:text-primary transition-colors">
-                      {project.name}
-                    </CardTitle>
-                    <CardDescription className="line-clamp-2">
-                      {project.description || "Sin descripción"}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center justify-between text-sm text-muted-foreground">
-                      <span className="capitalize">
-                        {project.type === "extraction" ? "Extracción" : project.type === "generation" ? "Generación" : "Mixto"}
-                      </span>
-                      <span>
-                        {formatDistanceToNow(new Date(project.updatedAt), { 
-                          addSuffix: true,
-                          locale: es 
-                        })}
-                      </span>
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
+              <ProjectCard
+                key={project.id}
+                project={project}
+                isFavorite={isFavorite(project.id)}
+                onToggleFavorite={toggleFavorite}
+                onOpenShareModal={openShareModal}
+              />
             ))}
           </div>
         ) : (

@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, Search, TrendingUp, TrendingDown, Minus, Target, Lightbulb, BarChart3, DollarSign, Download, Share2 } from "lucide-react";
 import { ShareModal } from "@/components/ShareModal";
+import { ResourcePermissionBadge } from "@/components/ResourcePermissionBadge";
+import { useResourcePermissions } from "@/hooks/useResourcePermissions";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -26,6 +28,14 @@ export default function SeoAnalysis() {
   const [selectedAnalysisForShare, setSelectedAnalysisForShare] = useState<{ id: number; keyword: string } | null>(null);
 
   const utils = trpc.useUtils();
+  const { user } = useAuth();
+  
+  // Hook de permisos para el análisis seleccionado
+  const { isOwner, permission, canEdit } = useResourcePermissions(
+    "seo",
+    selectedAnalysis?.id,
+    selectedAnalysis?.userId
+  );
 
   const { data: analyses = [], isLoading: loadingHistory } = trpc.seo.list.useQuery(
     {},
@@ -472,30 +482,43 @@ export default function SeoAnalysis() {
           </CardHeader>
           <CardContent>
             {selectedAnalysis && selectedAnalysis.id && (
-              <div className="mb-4 flex gap-2">
-                <Button
-                  onClick={() => {
-                    setSelectedAnalysisForShare({
-                      id: selectedAnalysis.id,
-                      keyword: selectedAnalysis.keyword
-                    });
-                    setShareModalOpen(true);
-                  }}
-                  variant="outline"
-                  className="flex-1"
-                >
-                  <Share2 className="mr-2 h-4 w-4" />
-                  Compartir
-                </Button>
-                <Button
-                  onClick={handleExportPdf}
-                  variant="outline"
-                  className="flex-1"
-                >
-                  <Download className="mr-2 h-4 w-4" />
-                  Exportar PDF
-                </Button>
-              </div>
+              <>
+                <div className="mb-4 flex items-center gap-2">
+                  <ResourcePermissionBadge 
+                    isOwner={isOwner} 
+                    permission={permission}
+                  />
+                </div>
+                <div className="mb-4 flex gap-2">
+                  <Button
+                    onClick={() => {
+                      if (!canEdit) {
+                        toast.error("No tienes permisos para compartir este análisis");
+                        return;
+                      }
+                      setSelectedAnalysisForShare({
+                        id: selectedAnalysis.id,
+                        keyword: selectedAnalysis.keyword
+                      });
+                      setShareModalOpen(true);
+                    }}
+                    variant="outline"
+                    className="flex-1"
+                    disabled={!canEdit}
+                  >
+                    <Share2 className="mr-2 h-4 w-4" />
+                    Compartir
+                  </Button>
+                  <Button
+                    onClick={handleExportPdf}
+                    variant="outline"
+                    className="flex-1"
+                  >
+                    <Download className="mr-2 h-4 w-4" />
+                    Exportar PDF
+                  </Button>
+                </div>
+              </>
             )}
             {selectedAnalysis ? (
               <div className="space-y-6">
