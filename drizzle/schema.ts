@@ -344,3 +344,59 @@ export const seoAnalyses = mysqlTable("seo_analyses", {
 
 export type SeoAnalysis = typeof seoAnalyses.$inferSelect;
 export type InsertSeoAnalysis = typeof seoAnalyses.$inferInsert;
+
+/**
+ * Alerts table - stores system alerts and notifications
+ */
+export const alerts = mysqlTable("alerts", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  type: mysqlEnum("type", ["diagnostic_critical", "seo_change", "project_inactive", "system"]).notNull(),
+  severity: mysqlEnum("severity", ["low", "medium", "high", "critical"]).default("medium").notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  message: text("message").notNull(),
+  relatedType: mysqlEnum("relatedType", ["project", "diagnostic", "seo", "none"]),
+  relatedId: int("relatedId"),
+  isRead: mysqlEnum("isRead", ["yes", "no"]).default("no").notNull(),
+  isResolved: mysqlEnum("isResolved", ["yes", "no"]).default("no").notNull(),
+  metadata: text("metadata"), // JSON with additional data
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  readAt: timestamp("readAt"),
+  resolvedAt: timestamp("resolvedAt"),
+});
+
+export type Alert = typeof alerts.$inferSelect;
+export type InsertAlert = typeof alerts.$inferInsert;
+
+/**
+ * Shares table - stores shared resources between users
+ */
+export const shares = mysqlTable("shares", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(), // User who shared the resource
+  sharedWithId: int("sharedWithId").notNull(), // User receiving the share
+  resourceType: mysqlEnum("resourceType", ["project", "diagnostic", "seo", "template"]).notNull(),
+  resourceId: int("resourceId").notNull(),
+  permission: mysqlEnum("permission", ["view", "edit"]).default("view").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Share = typeof shares.$inferSelect;
+export type InsertShare = typeof shares.$inferInsert;
+
+/**
+ * Comments table - stores comments on shared resources
+ */
+export const comments = mysqlTable("comments", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  resourceType: mysqlEnum("resourceType", ["project", "diagnostic", "seo", "template"]).notNull(),
+  resourceId: int("resourceId").notNull(),
+  content: text("content").notNull(),
+  parentId: int("parentId"), // For nested comments/replies
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Comment = typeof comments.$inferSelect;
+export type InsertComment = typeof comments.$inferInsert;

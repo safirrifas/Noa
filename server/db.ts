@@ -1,4 +1,4 @@
-import { eq, desc, and, or } from "drizzle-orm";
+import { eq, desc, and, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { 
   InsertUser, users, 
@@ -17,7 +17,10 @@ import {
   notifications, InsertNotification, Notification,
   favorites, InsertFavorite, Favorite,
   diagnostics, InsertDiagnostic, Diagnostic,
-  seoAnalyses, InsertSeoAnalysis, SeoAnalysis
+  seoAnalyses, InsertSeoAnalysis, SeoAnalysis,
+  alerts, InsertAlert, Alert,
+  shares, InsertShare, Share,
+  comments, InsertComment, Comment
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -792,4 +795,219 @@ export async function deleteSeoAnalysis(id: number): Promise<void> {
   if (!db) throw new Error("Database not available");
 
   await db.delete(seoAnalyses).where(eq(seoAnalyses.id, id));
+}
+
+
+// ============================================================================
+// Alerts
+// ============================================================================
+
+export async function createAlert(data: InsertAlert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(alerts).values(data);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(alerts).where(eq(alerts.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created alert");
+  
+  return created[0];
+}
+
+export async function listAlerts(userId: number, filters?: { isRead?: "yes" | "no"; severity?: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  let conditions = [eq(alerts.userId, userId)];
+  
+  if (filters?.isRead) {
+    conditions.push(eq(alerts.isRead, filters.isRead));
+  }
+  
+  if (filters?.severity) {
+    conditions.push(eq(alerts.severity, filters.severity as any));
+  }
+  
+  return db.select().from(alerts).where(and(...conditions)).orderBy(desc(alerts.createdAt));
+}
+
+export async function getAlertById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(alerts).where(eq(alerts.id, id)).limit(1);
+  return result[0];
+}
+
+export async function markAlertAsRead(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(alerts)
+    .set({ isRead: "yes", readAt: new Date() })
+    .where(eq(alerts.id, id));
+}
+
+export async function markAllAlertsAsRead(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(alerts)
+    .set({ isRead: "yes", readAt: new Date() })
+    .where(and(eq(alerts.userId, userId), eq(alerts.isRead, "no")));
+}
+
+export async function resolveAlert(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(alerts)
+    .set({ isResolved: "yes", resolvedAt: new Date() })
+    .where(eq(alerts.id, id));
+}
+
+export async function deleteAlert(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(alerts).where(eq(alerts.id, id));
+}
+
+export async function getUnreadAlertsCount(userId: number) {
+  const db = await getDb();
+  if (!db) return 0;
+  
+  const result = await db.select({ count: sql<number>`count(*)` })
+    .from(alerts)
+    .where(and(eq(alerts.userId, userId), eq(alerts.isRead, "no")));
+  return result[0]?.count || 0;
+}
+
+
+// ============================================================================
+// Shares (Collaboration)
+// ============================================================================
+
+export async function createShare(data: InsertShare) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Check if already shared
+  const existing = await db.select().from(shares)
+    .where(and(
+      eq(shares.ownerId, data.ownerId),
+      eq(shares.sharedWithId, data.sharedWithId),
+      eq(shares.resourceType, data.resourceType),
+      eq(shares.resourceId, data.resourceId)
+    )).limit(1);
+  
+  if (existing[0]) {
+    // Update permission if already shared
+    await db.update(shares)
+      .set({ permission: data.permission })
+      .where(eq(shares.id, existing[0].id));
+    return existing[0];
+  }
+  
+  const result = await db.insert(shares).values(data);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(shares).where(eq(shares.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created share");
+  
+  return created[0];
+}
+
+export async function listShares(userId: number, filters?: { resourceType?: string; asOwner?: boolean }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  let conditions = [];
+  
+  if (filters?.asOwner) {
+    conditions.push(eq(shares.ownerId, userId));
+  } else {
+    conditions.push(eq(shares.sharedWithId, userId));
+  }
+  
+  if (filters?.resourceType) {
+    conditions.push(eq(shares.resourceType, filters.resourceType as any));
+  }
+  
+  return db.select().from(shares).where(and(...conditions)).orderBy(desc(shares.createdAt));
+}
+
+export async function getShareById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(shares).where(eq(shares.id, id)).limit(1);
+  return result[0];
+}
+
+export async function deleteShare(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(shares).where(eq(shares.id, id));
+}
+
+export async function checkSharePermission(userId: number, resourceType: string, resourceId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const result = await db.select().from(shares)
+    .where(and(
+      eq(shares.sharedWithId, userId),
+      eq(shares.resourceType, resourceType as any),
+      eq(shares.resourceId, resourceId)
+    )).limit(1);
+  
+  return result[0]?.permission || null;
+}
+
+// ============================================================================
+// Comments
+// ============================================================================
+
+export async function createComment(data: InsertComment) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(comments).values(data);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(comments).where(eq(comments.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created comment");
+  
+  return created[0];
+}
+
+export async function listComments(resourceType: string, resourceId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  return db.select().from(comments)
+    .where(and(
+      eq(comments.resourceType, resourceType as any),
+      eq(comments.resourceId, resourceId)
+    ))
+    .orderBy(desc(comments.createdAt));
+}
+
+export async function updateComment(id: number, content: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(comments)
+    .set({ content, updatedAt: new Date() })
+    .where(eq(comments.id, id));
+}
+
+export async function deleteComment(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(comments).where(eq(comments.id, id));
 }

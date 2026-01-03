@@ -1466,6 +1466,133 @@ export const appRouter = router({
         };
       }),
   }),
+
+  alerts: router({
+    list: protectedProcedure
+      .input(z.object({
+        isRead: z.enum(["yes", "no"]).optional(),
+        severity: z.enum(["low", "medium", "high", "critical"]).optional(),
+      }))
+      .query(async ({ ctx, input }) => {
+        return db.listAlerts(ctx.user.id, input);
+      }),
+
+    unreadCount: protectedProcedure
+      .query(async ({ ctx }) => {
+        return db.getUnreadAlertsCount(ctx.user.id);
+      }),
+
+    markAsRead: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        await db.markAlertAsRead(input.id);
+        return { success: true };
+      }),
+
+    markAllAsRead: protectedProcedure
+      .mutation(async ({ ctx }) => {
+        await db.markAllAlertsAsRead(ctx.user.id);
+        return { success: true };
+      }),
+
+    resolve: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        await db.resolveAlert(input.id);
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        await db.deleteAlert(input.id);
+        return { success: true };
+      }),
+  }),
+
+  shares: router({
+    create: protectedProcedure
+      .input(z.object({
+        sharedWithId: z.number(),
+        resourceType: z.enum(["project", "diagnostic", "seo", "template"]),
+        resourceId: z.number(),
+        permission: z.enum(["view", "edit"]).default("view"),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        return db.createShare({
+          ownerId: ctx.user.id,
+          ...input,
+        });
+      }),
+
+    list: protectedProcedure
+      .input(z.object({
+        resourceType: z.enum(["project", "diagnostic", "seo", "template"]).optional(),
+        asOwner: z.boolean().optional(),
+      }))
+      .query(async ({ ctx, input }) => {
+        return db.listShares(ctx.user.id, input);
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        await db.deleteShare(input.id);
+        return { success: true };
+      }),
+  }),
+
+  comments: router({
+    create: protectedProcedure
+      .input(z.object({
+        resourceType: z.enum(["project", "diagnostic", "seo", "template"]),
+        resourceId: z.number(),
+        content: z.string().min(1),
+        parentId: z.number().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        return db.createComment({
+          userId: ctx.user.id,
+          ...input,
+        });
+      }),
+
+    list: protectedProcedure
+      .input(z.object({
+        resourceType: z.enum(["project", "diagnostic", "seo", "template"]),
+        resourceId: z.number(),
+      }))
+      .query(async ({ input }) => {
+        return db.listComments(input.resourceType, input.resourceId);
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        content: z.string().min(1),
+      }))
+      .mutation(async ({ input }) => {
+        await db.updateComment(input.id, input.content);
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        await db.deleteComment(input.id);
+        return { success: true };
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
