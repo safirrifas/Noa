@@ -3,11 +3,61 @@ import DashboardLayout from "@/components/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
 import { BarChart, Bar, PieChart, Pie, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from "recharts";
-import { Activity, FileText, Code, Brain, TrendingUp } from "lucide-react";
+import { Activity, FileText, Code, Brain, TrendingUp, Download, Calendar } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "sonner";
 
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
 export default function Analytics() {
+  const [dateRange, setDateRange] = useState<string>("all");
+  const [customDateFrom, setCustomDateFrom] = useState<string>("");
+  const [customDateTo, setCustomDateTo] = useState<string>("");
+  
+  const exportReportMutation = trpc.analytics.exportReport.useMutation({
+    onSuccess: (data) => {
+      toast.success("Reporte generado exitosamente");
+      // Descargar el archivo
+      window.open(data.url, '_blank');
+    },
+    onError: (error) => {
+      toast.error(`Error al generar reporte: ${error.message}`);
+    },
+  });
+  
+  const handleExportReport = () => {
+    let dateFrom: string | undefined;
+    let dateTo: string | undefined;
+    
+    const now = new Date();
+    
+    switch (dateRange) {
+      case "week":
+        dateFrom = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+        dateTo = now.toISOString();
+        break;
+      case "month":
+        dateFrom = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+        dateTo = now.toISOString();
+        break;
+      case "year":
+        dateFrom = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000).toISOString();
+        dateTo = now.toISOString();
+        break;
+      case "custom":
+        if (customDateFrom && customDateTo) {
+          dateFrom = new Date(customDateFrom).toISOString();
+          dateTo = new Date(customDateTo).toISOString();
+        }
+        break;
+      default:
+        // "all" - no dates
+        break;
+    }
+    
+    exportReportMutation.mutate({ dateFrom, dateTo });
+  };
   const { data: extractions } = trpc.extractions.list.useQuery();
   const { data: generations } = trpc.generations.list.useQuery();
   const { data: sentiments } = trpc.sentiment.list.useQuery({});
@@ -77,9 +127,53 @@ export default function Analytics() {
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">Analytics</h1>
-          <p className="text-muted-foreground">Métricas y estadísticas de uso de Noa</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold">Analytics</h1>
+            <p className="text-muted-foreground">Métricas y estadísticas de uso de Noa</p>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-muted-foreground" />
+              <Select value={dateRange} onValueChange={setDateRange}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Seleccionar período" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos los períodos</SelectItem>
+                  <SelectItem value="week">Última semana</SelectItem>
+                  <SelectItem value="month">Último mes</SelectItem>
+                  <SelectItem value="year">Último año</SelectItem>
+                  <SelectItem value="custom">Personalizado</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {dateRange === "custom" && (
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  value={customDateFrom}
+                  onChange={(e) => setCustomDateFrom(e.target.value)}
+                  className="px-3 py-2 border rounded-md text-sm"
+                />
+                <span className="text-muted-foreground">-</span>
+                <input
+                  type="date"
+                  value={customDateTo}
+                  onChange={(e) => setCustomDateTo(e.target.value)}
+                  className="px-3 py-2 border rounded-md text-sm"
+                />
+              </div>
+            )}
+            <Button
+              onClick={handleExportReport}
+              disabled={exportReportMutation.isPending}
+              className="gap-2"
+            >
+              <Download className="h-4 w-4" />
+              {exportReportMutation.isPending ? "Generando..." : "Exportar PDF"}
+            </Button>
+          </div>
         </div>
 
         {/* Tarjetas de resumen */}

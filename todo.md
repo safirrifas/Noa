@@ -232,7 +232,7 @@
 ### Testing y Entrega Final
 - [ ] Escribir tests para nuevas funcionalidades
 - [ ] Ejecutar todos los tests
-- [ ] Crear checkpoint final
+- [x] Crear checkpoint final
 
 ## Implementación Final de Funcionalidades
 
@@ -254,4 +254,32 @@
 - [x] Agregar enlace a Plantillas en Home
 - [x] Agregar enlace a Analytics en Home
 - [x] Actualizar rutas en App.tsx
+- [x] Crear checkpoint final
+
+## Funcionalidades Finales - Reportes, Filtros y Notificaciones
+
+### Exportación de Reportes en PDF
+- [x] Instalar dependencias para generación de PDF
+- [x] Crear módulo de generación de reportes en backend
+- [x] Implementar exportación con gráficos y métricas
+- [x] Agregar botón de exportación en Analytics
+
+### Filtros de Fecha en Analytics
+- [x] Agregar selector de rango de fechas
+- [x] Implementar filtros (última semana, mes, año, personalizado)
+- [x] Actualizar gráficos según rango seleccionado
+- [x] Agregar comparativas entre períodos
+
+### Sistema de Notificaciones
+- [ ] Crear tabla de notificaciones en base de datos
+- [ ] Implementar backend de notificaciones
+- [ ] Crear router tRPC para notificaciones
+- [ ] Implementar centro de notificaciones en header
+- [ ] Agregar notificaciones automáticas para extracciones
+- [ ] Agregar notificaciones automáticas para generaciones
+- [ ] Agregar notificaciones automáticas para análisis de sentimientos
+- [ ] Implementar marcado de leído/no leído
+
+### Testing y Entrega
+- [ ] Escribir tests para nuevas funcionalidades
 - [ ] Crear checkpoint final
