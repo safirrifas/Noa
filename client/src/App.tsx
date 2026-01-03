@@ -22,9 +22,10 @@ import WebAutomations from "./pages/WebAutomations";
 import Diagnostics from "./pages/Diagnostics";
 import SeoAnalysis from "./pages/SeoAnalysis";
 import Favorites from "./pages/Favorites";
-import Dashboard from "./pages/Dashboard";
-import Alerts from "./pages/Alerts";
 import Shared from "./pages/Shared";
+import Alerts from "./pages/Alerts";
+import ActivityHistory from "./pages/ActivityHistory";
+import Dashboard from "./pages/Dashboard";
 
 function Router() {
   return (
@@ -50,6 +51,7 @@ function Router() {
       <Route path={"/dashboard"} component={Dashboard} />
       <Route path={"/alerts"} component={Alerts} />
       <Route path={"/shared"} component={Shared} />
+      <Route path={"/activity-history"} component={ActivityHistory} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
     </Switch>
