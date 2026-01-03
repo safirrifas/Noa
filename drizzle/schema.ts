@@ -113,6 +113,29 @@ export type Favorite = typeof favorites.$inferSelect;
 export type InsertFavorite = typeof favorites.$inferInsert;
 
 /**
+ * Diagnostics table for system/web/app analysis
+ */
+export const diagnostics = mysqlTable("diagnostics", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  projectId: int("projectId"),
+  diagnosticType: mysqlEnum("diagnosticType", ["system", "web", "app", "hardware"]).notNull(),
+  target: text("target").notNull(), // URL, system name, app name, etc.
+  status: mysqlEnum("status", ["pending", "running", "completed", "failed"]).default("pending").notNull(),
+  results: text("results"), // JSON with diagnostic results
+  metrics: text("metrics"), // JSON with performance metrics
+  issues: text("issues"), // JSON with detected issues
+  recommendations: text("recommendations"), // JSON with optimization recommendations
+  score: int("score"), // Overall health score (0-100)
+  error: text("error"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  completedAt: timestamp("completedAt"),
+});
+
+export type Diagnostic = typeof diagnostics.$inferSelect;
+export type InsertDiagnostic = typeof diagnostics.$inferInsert;
+
+/**
  * Tabla de acciones de navegación web automatizada
  */
 export const webAutomations = mysqlTable("web_automations", {

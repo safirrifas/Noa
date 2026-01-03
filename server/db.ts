@@ -15,7 +15,8 @@ import {
   webAutomations, InsertWebAutomation, WebAutomation,
   customTemplates, InsertCustomTemplate, CustomTemplate,
   notifications, InsertNotification, Notification,
-  favorites, InsertFavorite, Favorite
+  favorites, InsertFavorite, Favorite,
+  diagnostics, InsertDiagnostic, Diagnostic
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -681,4 +682,49 @@ export async function isFavorite(userId: number, itemType: string, itemId: numbe
     .limit(1);
 
   return result.length > 0;
+}
+
+// ============ DIAGNOSTICS HELPERS ============
+
+export async function createDiagnostic(diagnostic: InsertDiagnostic): Promise<Diagnostic> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(diagnostics).values(diagnostic);
+  const insertedId = Number(result[0].insertId);
+  
+  const created = await db.select().from(diagnostics).where(eq(diagnostics.id, insertedId)).limit(1);
+  if (!created[0]) throw new Error("Failed to retrieve created diagnostic");
+  
+  return created[0];
+}
+
+export async function getDiagnosticsByUserId(userId: number, diagnosticType?: string): Promise<Diagnostic[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  if (diagnosticType) {
+    return db.select().from(diagnostics)
+      .where(and(eq(diagnostics.userId, userId), eq(diagnostics.diagnosticType, diagnosticType as any)))
+      .orderBy(desc(diagnostics.createdAt));
+  }
+
+  return db.select().from(diagnostics)
+    .where(eq(diagnostics.userId, userId))
+    .orderBy(desc(diagnostics.createdAt));
+}
+
+export async function getDiagnosticById(id: number): Promise<Diagnostic | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db.select().from(diagnostics).where(eq(diagnostics.id, id)).limit(1);
+  return result[0];
+}
+
+export async function updateDiagnostic(id: number, updates: Partial<InsertDiagnostic>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(diagnostics).set(updates).where(eq(diagnostics.id, id));
 }

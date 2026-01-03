@@ -312,4 +312,31 @@
 
 ### Testing y Entrega
 - [ ] Escribir tests para nuevas funcionalidades
+- [x] Crear checkpoint final
+
+## Sistema de Diagnóstico
+
+### Base de Datos y Backend
+- [x] Crear tabla de diagnósticos en base de datos
+- [x] Implementar helpers de base de datos para diagnósticos
+- [x] Crear router tRPC para diagnósticos
+
+### Módulos de Diagnóstico
+- [x] Implementar diagnóstico de sistemas operativos
+- [x] Implementar diagnóstico de sitios web
+- [x] Implementar diagnóstico de aplicaciones
+- [x] Implementar diagnóstico de hardware/ordenador
+- [x] Implementar análisis de rendimiento
+- [x] Implementar detección de vulnerabilidades
+- [x] Implementar recomendaciones de optimización
+
+### Interfaz de Usuario
+- [ ] Crear página de diagnóstico
+- [ ] Implementar formulario de selección de tipo de diagnóstico
+- [ ] Mostrar resultados con métricas y gráficos
+- [ ] Agregar visualización de recomendaciones
+- [ ] Agregar enlace en Home
+
+### Testing
+- [ ] Escribir tests para módulos de diagnóstico
 - [ ] Crear checkpoint final

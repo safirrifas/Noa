@@ -43,6 +43,13 @@
       "when": 1767455830409,
       "tag": "0005_green_kree",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1767456309267,
+      "tag": "0006_fair_the_renegades",
+      "breakpoints": true
     }
   ]
 }
