@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/sidebar";
 import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
-import { Bell, LayoutDashboard, LogOut, PanelLeft, Users, Heart, AlertTriangle, Activity } from "lucide-react";
+import { Bell, LayoutDashboard, LogOut, PanelLeft, Users, Heart, AlertTriangle, Activity, Moon, Sun } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation, Link } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
@@ -32,6 +32,7 @@ import { ScrollArea } from "./ui/scroll-area";
 import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
 import { GlobalSearch } from "./GlobalSearch";
+import { useTheme } from "@/hooks/useTheme";
 
 const menuItems = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/" },
@@ -116,6 +117,7 @@ function DashboardLayoutContent({
   const { user, logout } = useAuth();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const utils = trpc.useUtils();
+  const { theme, toggleTheme } = useTheme();
   
   const { data: notifications = [] } = trpc.notifications.list.useQuery(
     { unreadOnly: false },
@@ -286,6 +288,18 @@ function DashboardLayoutContent({
           </div>
           <div className="flex items-center gap-4">
               <GlobalSearch />
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={toggleTheme}
+                title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              >
+                {theme === 'dark' ? (
+                  <Sun className="h-5 w-5" />
+                ) : (
+                  <Moon className="h-5 w-5" />
+                )}
+              </Button>
               <Link href="/alerts">
                 <Button variant="ghost" size="icon" className="relative">
                   <AlertTriangle className="h-5 w-5" />

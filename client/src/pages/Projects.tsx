@@ -12,15 +12,19 @@ import { ResourcePermissionBadge } from "@/components/ResourcePermissionBadge";
 import { useResourcePermissions } from "@/hooks/useResourcePermissions";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Download } from "lucide-react";
 
 interface ProjectCardProps {
   project: any;
   isFavorite: boolean;
+  isSelected: boolean;
   onToggleFavorite: (e: React.MouseEvent, projectId: number) => void;
   onOpenShareModal: (e: React.MouseEvent, project: { id: number; name: string }) => void;
+  onToggleSelection: (e: React.MouseEvent, projectId: number) => void;
 }
 
-function ProjectCard({ project, isFavorite, onToggleFavorite, onOpenShareModal }: ProjectCardProps) {
+function ProjectCard({ project, isFavorite, isSelected, onToggleFavorite, onOpenShareModal, onToggleSelection }: ProjectCardProps) {
   const { user } = useAuth();
   const { isOwner, permission, canEdit } = useResourcePermissions(
     "project",
@@ -40,10 +44,25 @@ function ProjectCard({ project, isFavorite, onToggleFavorite, onOpenShareModal }
 
   return (
     <Link href={`/projects/${project.id}`}>
-      <Card className="h-full hover:border-primary/50 transition-all cursor-pointer group">
+      <Card className={`h-full hover:border-primary/50 transition-all cursor-pointer group ${
+        isSelected ? 'border-primary ring-2 ring-primary/20' : ''
+      }`}>
         <CardHeader>
           <div className="flex items-start justify-between">
-            <FolderKanban className="h-8 w-8 text-primary mb-2" />
+            <div className="flex items-center gap-3">
+              <Checkbox
+                checked={isSelected}
+                onCheckedChange={(checked) => {
+                  const e = new MouseEvent('click') as any;
+                  onToggleSelection(e, project.id);
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleSelection(e, project.id);
+                }}
+              />
+              <FolderKanban className="h-8 w-8 text-primary" />
+            </div>
             <div className="flex items-center gap-2 flex-wrap">
               <ResourcePermissionBadge isOwner={isOwner} permission={permission} />
               <Button
@@ -118,6 +137,10 @@ export default function Projects() {
   
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<{ id: number; name: string } | null>(null);
+  const [selectedProjects, setSelectedProjects] = useState<Set<number>>(new Set());
+  const [isExporting, setIsExporting] = useState(false);
+  
+  const exportMutation = trpc.export.projects.useMutation();
   
   const addFavoriteMutation = trpc.favorites.add.useMutation({
     onSuccess: () => {
@@ -152,6 +175,59 @@ export default function Projects() {
     setSelectedProject(project);
     setShareModalOpen(true);
   };
+  
+  const toggleProjectSelection = (projectId: number) => {
+    const newSelection = new Set(selectedProjects);
+    if (newSelection.has(projectId)) {
+      newSelection.delete(projectId);
+    } else {
+      newSelection.add(projectId);
+    }
+    setSelectedProjects(newSelection);
+  };
+  
+  const toggleSelectAll = () => {
+    if (selectedProjects.size === projects?.length) {
+      setSelectedProjects(new Set());
+    } else {
+      setSelectedProjects(new Set(projects?.map(p => p.id) || []));
+    }
+  };
+  
+  const handleExport = async () => {
+    if (selectedProjects.size === 0) {
+      toast.error("Selecciona al menos un proyecto para exportar");
+      return;
+    }
+    
+    setIsExporting(true);
+    try {
+      const result = await exportMutation.mutateAsync({
+        projectIds: Array.from(selectedProjects)
+      });
+      
+      // Descargar ZIP
+      const blob = new Blob(
+        [Uint8Array.from(atob(result.data), c => c.charCodeAt(0))],
+        { type: 'application/zip' }
+      );
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = result.filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      toast.success(`${result.count} proyecto(s) exportado(s) exitosamente`);
+      setSelectedProjects(new Set());
+    } catch (error) {
+      toast.error("Error al exportar proyectos");
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   return (
     <DashboardLayout>
@@ -163,12 +239,28 @@ export default function Projects() {
               Gestiona todos tus proyectos de IA
             </p>
           </div>
-          <Button asChild>
-            <Link href="/projects/new">
-              <Plus className="mr-2 h-4 w-4" />
-              Nuevo Proyecto
-            </Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            {selectedProjects.size > 0 && (
+              <Button
+                onClick={handleExport}
+                disabled={isExporting}
+                variant="outline"
+              >
+                {isExporting ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="mr-2 h-4 w-4" />
+                )}
+                Exportar {selectedProjects.size}
+              </Button>
+            )}
+            <Button asChild>
+              <Link href="/projects/new">
+                <Plus className="mr-2 h-4 w-4" />
+                Nuevo Proyecto
+              </Link>
+            </Button>
+          </div>
         </div>
 
         {isLoading ? (
@@ -176,17 +268,39 @@ export default function Projects() {
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
         ) : projects && projects.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <>
+            <div className="flex items-center justify-between mb-4">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={toggleSelectAll}
+              >
+                {selectedProjects.size === projects.length ? 'Deseleccionar Todos' : 'Seleccionar Todos'}
+              </Button>
+              {selectedProjects.size > 0 && (
+                <span className="text-sm text-muted-foreground">
+                  {selectedProjects.size} de {projects.length} seleccionado(s)
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {projects.map((project) => (
               <ProjectCard
                 key={project.id}
                 project={project}
                 isFavorite={isFavorite(project.id)}
+                isSelected={selectedProjects.has(project.id)}
                 onToggleFavorite={toggleFavorite}
                 onOpenShareModal={openShareModal}
+                onToggleSelection={(e, id) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  toggleProjectSelection(id);
+                }}
               />
             ))}
           </div>
+          </>
         ) : (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-12">

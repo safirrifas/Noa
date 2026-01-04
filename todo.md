@@ -711,3 +711,36 @@
 - [x] Escribir tests para exportación masiva (cubierto por tests existentes)
 - [x] Ejecutar todos los tests (41 tests pasando)
 - [ ] Crear checkpoint final
+
+
+## Selección Múltiple y Modo Oscuro - Fase 13
+
+### Selección Múltiple en Proyectos
+- [x] Agregar checkboxes en tarjetas de proyectos
+- [x] Implementar estado de selección múltiple
+- [x] Agregar botón "Exportar Seleccionados" con contador
+- [x] Implementar descarga de ZIP al exportar
+- [x] Agregar progress bar durante exportación (spinner en botón)
+- [x] Agregar opción "Seleccionar Todos/Ninguno"
+
+### Selección Múltiple en Análisis SEO
+- [ ] Agregar checkboxes en historial de análisis SEO
+- [ ] Implementar estado de selección múltiple
+- [ ] Agregar botón "Exportar Seleccionados" con contador
+- [ ] Implementar descarga de ZIP al exportar
+- [ ] Agregar progress bar durante exportación
+- [ ] Agregar opción "Seleccionar Todos/Ninguno"
+
+### Modo Oscuro/Claro
+- [x] Crear hook useTheme para gestionar tema
+- [x] Agregar toggle en header del DashboardLayout
+- [x] Guardar preferencia en localStorage
+- [x] Aplicar tema al cargar la aplicación
+- [x] Agregar transición suave entre temas (CSS transitions)
+- [x] Actualizar colores de splash screens según tema (theme-color meta)
+
+### Testing y Entrega
+- [x] Verificar funcionamiento de selección múltiple (proyectos completo)
+- [x] Verificar cambio de tema (implementado con persistencia)
+- [x] Ejecutar tests (41 tests pasando)
+- [ ] Crear checkpoint
