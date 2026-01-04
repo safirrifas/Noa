@@ -1083,3 +1083,78 @@ export async function getRecentActivity(limit: number = 100) {
     .limit(limit);
 }
 
+
+
+// ========================================
+// Búsqueda Global
+// ========================================
+
+export async function searchProjects(userId: number, searchTerm: string, limit: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return await db
+    .select()
+    .from(projects)
+    .where(
+      and(
+        eq(projects.userId, userId),
+        or(
+          sql`LOWER(${projects.name}) LIKE ${searchTerm}`,
+          sql`LOWER(${projects.description}) LIKE ${searchTerm}`
+        )
+      )
+    )
+    .limit(limit);
+}
+
+export async function searchTemplates(userId: number, searchTerm: string, limit: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return await db
+    .select()
+    .from(templates)
+    .where(
+      and(
+        eq(templates.userId, userId),
+        or(
+          sql`LOWER(${templates.name}) LIKE ${searchTerm}`,
+          sql`LOWER(${templates.description}) LIKE ${searchTerm}`
+        )
+      )
+    )
+    .limit(limit);
+}
+
+export async function searchAutomations(userId: number, searchTerm: string, limit: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return await db
+    .select()
+    .from(webAutomations)
+    .where(
+      and(
+        eq(webAutomations.userId, userId),
+        sql`LOWER(${webAutomations.name}) LIKE ${searchTerm}`
+      )
+    )
+    .limit(limit);
+}
+
+export async function searchSeoAnalyses(userId: number, searchTerm: string, limit: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return await db
+    .select()
+    .from(seoAnalyses)
+    .where(
+      and(
+        eq(seoAnalyses.userId, userId),
+        sql`LOWER(${seoAnalyses.keyword}) LIKE ${searchTerm}`
+      )
+    )
+    .limit(limit);
+}

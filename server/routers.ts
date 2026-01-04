@@ -1655,6 +1655,120 @@ export const appRouter = router({
         return logs;
       }),
   }),
+
+  // Router de búsqueda global
+  search: router({
+    global: protectedProcedure
+      .input(z.object({
+        query: z.string().min(1).max(100),
+        limit: z.number().min(1).max(50).default(20),
+      }))
+      .query(async ({ ctx, input }) => {
+        const searchTerm = `%${input.query.toLowerCase()}%`;
+        const userId = ctx.user.id;
+        
+        // Buscar en proyectos
+        const projects = await db.searchProjects(userId, searchTerm, input.limit);
+        
+        // Buscar en plantillas
+        const templates = await db.searchTemplates(userId, searchTerm, input.limit);
+        
+        // Buscar en automatizaciones
+        const automations = await db.searchAutomations(userId, searchTerm, input.limit);
+        
+        // Buscar en análisis SEO
+        const seoAnalyses = await db.searchSeoAnalyses(userId, searchTerm, input.limit);
+        
+        return {
+          projects,
+          templates,
+          automations,
+          seoAnalyses,
+          totalResults: projects.length + templates.length + automations.length + seoAnalyses.length
+        };
+      }),
+  }),
+
+  // Router de exportación masiva
+  export: router({
+    projects: protectedProcedure
+      .input(z.object({
+        projectIds: z.array(z.number()).min(1).max(50),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { exportProjectsToZip } = await import('./services/bulkExport');
+        
+        // Obtener proyectos
+        const projects = await Promise.all(
+          input.projectIds.map(async (id) => {
+            const project = await db.getProjectById(id);
+            if (!project || project.userId !== ctx.user.id) {
+              return null;
+            }
+            return {
+              id: project.id,
+              name: project.name,
+              data: project,
+            };
+          })
+        );
+        
+        const validProjects = projects.filter((p): p is NonNullable<typeof p> => p !== null);
+        
+        if (validProjects.length === 0) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'No se encontraron proyectos válidos' });
+        }
+        
+        // Generar ZIP
+        const zipBuffer = await exportProjectsToZip(validProjects);
+        
+        // Convertir a base64 para enviar al cliente
+        return {
+          filename: `proyectos_${new Date().toISOString().split('T')[0]}.zip`,
+          data: zipBuffer.toString('base64'),
+          count: validProjects.length,
+        };
+      }),
+
+    seoAnalyses: protectedProcedure
+      .input(z.object({
+        analysisIds: z.array(z.number()).min(1).max(50),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { exportSeoAnalysesToZip } = await import('./services/bulkExport');
+        
+        // Obtener análisis SEO
+        const analyses = await Promise.all(
+          input.analysisIds.map(async (id) => {
+            const analysis = await db.getSeoAnalysisById(id);
+            if (!analysis || analysis.userId !== ctx.user.id) {
+              return null;
+            }
+            return {
+              id: analysis.id,
+              name: analysis.keyword,
+              data: analysis,
+            };
+          })
+        );
+        
+        const validAnalyses = analyses.filter((a): a is NonNullable<typeof a> => a !== null);
+        
+        if (validAnalyses.length === 0) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'No se encontraron análisis válidos' });
+        }
+        
+        // Generar ZIP
+        const zipBuffer = await exportSeoAnalysesToZip(validAnalyses);
+        
+        // Convertir a base64 para enviar al cliente
+        return {
+          filename: `analisis_seo_${new Date().toISOString().split('T')[0]}.zip`,
+          data: zipBuffer.toString('base64'),
+          count: validAnalyses.length,
+        };
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

@@ -31,6 +31,7 @@ import { trpc } from "@/lib/trpc";
 import { ScrollArea } from "./ui/scroll-area";
 import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
+import { GlobalSearch } from "./GlobalSearch";
 
 const menuItems = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/" },
@@ -283,7 +284,8 @@ function DashboardLayoutContent({
               </>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4">
+              <GlobalSearch />
               <Link href="/alerts">
                 <Button variant="ghost" size="icon" className="relative">
                   <AlertTriangle className="h-5 w-5" />

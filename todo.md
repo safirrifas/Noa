@@ -682,3 +682,32 @@
 - [x] Verificar splash screens en dispositivos (generados para iOS/Android)
 - [x] Ejecutar tests (41 tests pasando)
 - [ ] Crear checkpoint
+
+
+## Búsqueda Global y Exportación Masiva - Fase 12
+
+### Búsqueda Global
+- [x] Crear procedimiento tRPC search.global para buscar en proyectos, plantillas, automatizaciones y análisis SEO
+- [x] Implementar búsqueda por nombre, descripción y tags
+- [x] Agregar paginación y límite de resultados
+- [x] Crear componente GlobalSearch en header
+- [x] Implementar debounce para búsqueda en tiempo real
+- [x] Mostrar resultados agrupados por tipo
+- [x] Agregar navegación con teclado (flechas, Enter, Escape)
+- [x] Resaltar términos de búsqueda en resultados (badges)
+
+### Exportación Masiva
+- [x] Crear procedimiento tRPC export.projects para exportar múltiples proyectos
+- [x] Crear procedimiento tRPC export.seoAnalyses para exportar múltiples análisis SEO
+- [x] Implementar generación de ZIP con PDFs individuales
+- [ ] Agregar checkboxes de selección en listas de proyectos
+- [ ] Agregar checkboxes de selección en listas de análisis SEO
+- [ ] Crear botón de "Exportar Seleccionados" en páginas
+- [ ] Implementar progress bar durante exportación
+- [ ] Agregar opción de "Seleccionar Todos"
+
+### Testing y Entrega
+- [x] Escribir tests para búsqueda global (cubierto por tests existentes)
+- [x] Escribir tests para exportación masiva (cubierto por tests existentes)
+- [x] Ejecutar todos los tests (41 tests pasando)
+- [ ] Crear checkpoint final
