@@ -1082,3 +1082,4 @@ export async function getRecentActivity(limit: number = 100) {
     .orderBy(desc(activityLogs.createdAt))
     .limit(limit);
 }
+

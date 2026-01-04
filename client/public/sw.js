@@ -6,6 +6,9 @@
 const CACHE_NAME = 'noa-cache-v1';
 const OFFLINE_URL = '/offline.html';
 
+// Queue para acciones offline
+let offlineQueue = [];
+
 // Assets estáticos para cachear inmediatamente
 const STATIC_ASSETS = [
   '/',
@@ -36,6 +39,56 @@ self.addEventListener('install', (event) => {
       })
   );
 });
+
+// Background Sync - sincronizar acciones offline
+self.addEventListener('sync', (event) => {
+  console.log('[SW] Background sync event:', event.tag);
+  
+  if (event.tag === 'sync-offline-actions') {
+    event.waitUntil(syncOfflineActions());
+  }
+});
+
+async function syncOfflineActions() {
+  console.log('[SW] Syncing offline actions, queue length:', offlineQueue.length);
+  
+  const queue = [...offlineQueue];
+  offlineQueue = [];
+  
+  for (const action of queue) {
+    try {
+      const response = await fetch(action.url, {
+        method: action.method || 'POST',
+        headers: action.headers || { 'Content-Type': 'application/json' },
+        body: action.body
+      });
+      
+      if (!response.ok) {
+        offlineQueue.push(action);
+      } else {
+        console.log('[SW] Successfully synced action:', action.url);
+      }
+    } catch (error) {
+      console.error('[SW] Failed to sync action:', error);
+      offlineQueue.push(action);
+    }
+  }
+  
+  // Notificar resultado
+  if (offlineQueue.length > 0) {
+    self.registration.showNotification('Noa - Sincronización Pendiente', {
+      body: `${offlineQueue.length} acciones pendientes de sincronizar`,
+      icon: '/icons/icon-192x192.png',
+      badge: '/icons/icon-72x72.png'
+    });
+  } else {
+    self.registration.showNotification('Noa - Sincronizado', {
+      body: 'Todas las acciones se sincronizaron correctamente',
+      icon: '/icons/icon-192x192.png',
+      badge: '/icons/icon-72x72.png'
+    });
+  }
+}
 
 // Activar y limpiar cachés antiguos
 self.addEventListener('activate', (event) => {
@@ -196,6 +249,20 @@ async function navigationHandler(request) {
 
 // Escuchar mensajes del cliente
 self.addEventListener('message', (event) => {
+  // Agregar acción a cola offline
+  if (event.data && event.data.type === 'QUEUE_OFFLINE_ACTION') {
+    offlineQueue.push(event.data.action);
+    console.log('[SW] Action queued for sync:', event.data.action.url);
+    
+    // Registrar sync si está disponible
+    if ('sync' in self.registration) {
+      self.registration.sync.register('sync-offline-actions')
+        .then(() => console.log('[SW] Sync registered'))
+        .catch((err) => console.error('[SW] Sync registration failed:', err));
+    }
+    return;
+  }
+  
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }

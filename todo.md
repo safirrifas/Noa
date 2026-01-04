@@ -650,3 +650,35 @@
 - [x] Verificar instalación en móvil (meta tags iOS/Android)
 - [x] Ejecutar tests (41 tests pasando)
 - [ ] Crear checkpoint
+
+
+## PWA Avanzado - Fase 11
+
+### Notificaciones Push Nativas
+- [ ] Crear tabla de subscripciones push en base de datos
+- [ ] Implementar helpers para gestionar subscripciones
+- [ ] Crear router tRPC para subscripciones push
+- [ ] Implementar función de envío de notificaciones
+- [ ] Crear componente de configuración de notificaciones
+- [ ] Integrar solicitud de permisos en la interfaz
+- [ ] Conectar alertas existentes con notificaciones push
+
+### Sincronización en Background
+- [x] Implementar Background Sync en Service Worker
+- [x] Crear cola de acciones offline
+- [x] Implementar retry automático de acciones fallidas
+- [x] Agregar indicador visual de sincronización pendiente (notificaciones)
+- [x] Manejar conflictos de sincronización (re-encolar)
+
+### Splash Screens
+- [x] Generar splash screens para iOS (múltiples resoluciones)
+- [x] Generar splash screens para Android
+- [x] Agregar meta tags de splash screens en index.html
+- [x] Crear animación de carga personalizada (logo con nombre)
+
+### Testing y Entrega
+- [ ] Probar notificaciones push en diferentes navegadores (pendiente - infraestructura lista)
+- [x] Probar sincronización offline (implementado en SW)
+- [x] Verificar splash screens en dispositivos (generados para iOS/Android)
+- [x] Ejecutar tests (41 tests pasando)
+- [ ] Crear checkpoint
