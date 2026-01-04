@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="384" height="384" viewBox="0 0 384 384" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#14b8a6;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0d9488;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="384" height="384" fill="#0a0a0a" rx="57.599999999999994"/>
+  
+  <!-- Círculo de fondo con gradiente -->
+  <circle cx="192.0" cy="192.0" r="172.8" fill="url(#grad1)" opacity="0.15"/>
+  
+  <!-- Estrella/Sparkle principal (logo de Noa) -->
+  <g transform="translate(192.0, 192.0)">
+    <!-- Rayos de la estrella -->
+    <path d="M 0 -112.32000000000001 
+             L 16.848 -16.848 
+             L 112.32000000000001 0 
+             L 16.848 16.848 
+             L 0 112.32000000000001 
+             L -16.848 16.848 
+             L -112.32000000000001 0 
+             L -16.848 -16.848 
+             Z" 
+          fill="url(#grad1)"/>
+    
+    <!-- Punto central brillante -->
+    <circle cx="0" cy="0" r="13.4784" fill="#ffffff"/>
+    
+    <!-- Pequeñas estrellas decorativas -->
+    <circle cx="67.392" cy="-67.392" r="8.985600000000002" fill="#14b8a6" opacity="0.7"/>
+    <circle cx="-56.160000000000004" cy="78.624" r="6.7392" fill="#14b8a6" opacity="0.5"/>
+  </g>
+  
+  <!-- Letra N estilizada -->
+  <text x="192.0" y="315.552" 
+        font-family="system-ui, -apple-system, sans-serif" 
+        font-size="44.928000000000004" 
+        font-weight="bold" 
+        fill="#ffffff" 
+        text-anchor="middle" 
+        opacity="0.9">NOA</text>
+</svg>
