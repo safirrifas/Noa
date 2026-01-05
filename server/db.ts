@@ -27,7 +27,9 @@ import {
   competitors, InsertCompetitor, Competitor,
   backlinks, InsertBacklink, Backlink,
   contentAnalyses, InsertContentAnalysis, ContentAnalysis,
-  competitorKeywords, InsertCompetitorKeyword, CompetitorKeyword
+  competitorKeywords, InsertCompetitorKeyword, CompetitorKeyword,
+  systemImprovements, InsertSystemImprovement, SystemImprovement,
+  improvementLogs, InsertImprovementLog, ImprovementLog
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -1585,4 +1587,82 @@ export async function updateCompetitorKeyword(id: number, data: Partial<InsertCo
     .update(competitorKeywords)
     .set(data)
     .where(eq(competitorKeywords.id, id));
+}
+
+
+// ============ SYSTEM IMPROVEMENTS HELPERS (SOLO CREADOR) ============
+
+export async function createSystemImprovement(improvement: InsertSystemImprovement): Promise<SystemImprovement | null> {
+  const db = await getDb();
+  if (!db) return null;
+  const [result] = await db.insert(systemImprovements).values(improvement).$returningId();
+  if (!result?.id) return null;
+  return getSystemImprovementById(result.id);
+}
+
+export async function getSystemImprovementById(id: number): Promise<SystemImprovement | null> {
+  const db = await getDb();
+  if (!db) return null;
+  const [improvement] = await db.select().from(systemImprovements).where(eq(systemImprovements.id, id)).limit(1);
+  return improvement || null;
+}
+
+export async function getSystemImprovementsByCreator(creatorId: string): Promise<SystemImprovement[]> {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(systemImprovements)
+    .where(eq(systemImprovements.creatorId, creatorId))
+    .orderBy(desc(systemImprovements.createdAt));
+}
+
+export async function getSystemImprovementsByStatus(status: string): Promise<SystemImprovement[]> {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(systemImprovements)
+    .where(eq(systemImprovements.status, status))
+    .orderBy(desc(systemImprovements.createdAt));
+}
+
+export async function updateSystemImprovement(id: number, updates: Partial<InsertSystemImprovement>): Promise<SystemImprovement | null> {
+  const db = await getDb();
+  if (!db) return null;
+  await db.update(systemImprovements).set(updates).where(eq(systemImprovements.id, id));
+  return getSystemImprovementById(id);
+}
+
+export async function deleteSystemImprovement(id: number): Promise<boolean> {
+  const db = await getDb();
+  if (!db) return false;
+  await db.delete(systemImprovements).where(eq(systemImprovements.id, id));
+  return true;
+}
+
+// ============ IMPROVEMENT LOGS HELPERS ============
+
+export async function createImprovementLog(log: InsertImprovementLog): Promise<ImprovementLog | null> {
+  const db = await getDb();
+  if (!db) return null;
+  const [result] = await db.insert(improvementLogs).values(log).$returningId();
+  if (!result?.id) return null;
+  const [newLog] = await db.select().from(improvementLogs).where(eq(improvementLogs.id, result.id)).limit(1);
+  return newLog || null;
+}
+
+export async function getImprovementLogsByImprovementId(improvementId: number): Promise<ImprovementLog[]> {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(improvementLogs)
+    .where(eq(improvementLogs.improvementId, improvementId))
+    .orderBy(improvementLogs.timestamp);
+}
+
+export async function getImprovementLogsByType(improvementId: number, logType: string): Promise<ImprovementLog[]> {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(improvementLogs)
+    .where(and(
+      eq(improvementLogs.improvementId, improvementId),
+      eq(improvementLogs.logType, logType)
+    ))
+    .orderBy(improvementLogs.timestamp);
 }

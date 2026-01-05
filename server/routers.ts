@@ -2213,6 +2213,251 @@ export const appRouter = router({
         };
       }),
   }),
+
+  // ============ AUTO-IMPROVEMENT ROUTER (SOLO CREADOR) ============
+  autoImprovement: router({
+    // Verificar si el usuario es el creador
+    isCreator: protectedProcedure.query(({ ctx }) => {
+      const ownerOpenId = process.env.OWNER_OPEN_ID;
+      return {
+        isCreator: ctx.user.openId === ownerOpenId,
+        ownerOpenId,
+        userOpenId: ctx.user.openId
+      };
+    }),
+
+    // Interpretar comando y generar plan
+    interpretCommand: protectedProcedure
+      .input(z.object({
+        command: z.string().min(10, 'El comando debe tener al menos 10 caracteres'),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        // Verificar que sea el creador
+        const ownerOpenId = process.env.OWNER_OPEN_ID;
+        if (ctx.user.openId !== ownerOpenId) {
+          throw new TRPCError({ 
+            code: 'FORBIDDEN', 
+            message: 'Solo el creador puede usar el sistema de auto-mejora' 
+          });
+        }
+
+        const autoImprovementService = await import('./services/autoImprovement');
+        const plan = await autoImprovementService.interpretCommand(input.command);
+        
+        // Validar el plan
+        const validation = autoImprovementService.validatePlan(plan);
+        if (!validation.valid) {
+          throw new TRPCError({ 
+            code: 'BAD_REQUEST', 
+            message: `Plan inválido: ${validation.errors.join(', ')}` 
+          });
+        }
+
+        // Crear registro en base de datos
+        const improvement = await db.createSystemImprovement({
+          creatorId: ctx.user.openId,
+          command: input.command,
+          interpretation: plan.interpretation,
+          executionPlan: plan,
+          status: 'pending',
+          priority: plan.priority,
+          category: plan.category,
+          estimatedTime: plan.estimatedTime,
+          filesAffected: plan.filesAffected,
+          requiresApproval: plan.requiresApproval ? 1 : 0,
+        });
+
+        // Crear log inicial
+        if (improvement) {
+          await db.createImprovementLog({
+            improvementId: improvement.id,
+            logType: 'info',
+            message: 'Plan de mejora generado exitosamente',
+            details: { filesCount: plan.filesAffected.length, stepsCount: plan.steps.length },
+            step: 'interpretation',
+          });
+        }
+
+        return {
+          improvement,
+          plan,
+          validation
+        };
+      }),
+
+    // Aprobar y ejecutar plan
+    executePlan: protectedProcedure
+      .input(z.object({
+        improvementId: z.number(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        // Verificar que sea el creador
+        const ownerOpenId = process.env.OWNER_OPEN_ID;
+        if (ctx.user.openId !== ownerOpenId) {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo el creador puede ejecutar mejoras' });
+        }
+
+        const improvement = await db.getSystemImprovementById(input.improvementId);
+        if (!improvement) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'Mejora no encontrada' });
+        }
+
+        if (improvement.status !== 'pending') {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'La mejora ya fue procesada' });
+        }
+
+        // Actualizar estado a processing
+        await db.updateSystemImprovement(input.improvementId, {
+          status: 'processing',
+          startedAt: new Date(),
+          approvedAt: new Date(),
+        });
+
+        await db.createImprovementLog({
+          improvementId: input.improvementId,
+          logType: 'info',
+          message: 'Iniciando ejecución del plan',
+          step: 'execution',
+        });
+
+        try {
+          const autoImprovementService = await import('./services/autoImprovement');
+          const plan = improvement.executionPlan as any;
+          
+          // Generar datos de rollback
+          const rollbackData = await autoImprovementService.generateRollbackData(plan.filesAffected);
+          
+          // Ejecutar plan
+          const result = await autoImprovementService.executePlan(plan);
+
+          if (result.success) {
+            await db.updateSystemImprovement(input.improvementId, {
+              status: 'completed',
+              completedAt: new Date(),
+              success: 1,
+              changesApplied: result.filesModified,
+              rollbackData,
+            });
+
+            await db.createImprovementLog({
+              improvementId: input.improvementId,
+              logType: 'success',
+              message: result.message,
+              details: { filesModified: result.filesModified },
+              step: 'completion',
+            });
+          } else {
+            throw new Error('Ejecución fallida');
+          }
+
+          return { success: true, result };
+        } catch (error) {
+          await db.updateSystemImprovement(input.improvementId, {
+            status: 'failed',
+            completedAt: new Date(),
+            success: 0,
+            errorMessage: error instanceof Error ? error.message : 'Error desconocido',
+          });
+
+          await db.createImprovementLog({
+            improvementId: input.improvementId,
+            logType: 'error',
+            message: `Error durante la ejecución: ${error instanceof Error ? error.message : 'Error desconocido'}`,
+            step: 'execution',
+          });
+
+          throw new TRPCError({ 
+            code: 'INTERNAL_SERVER_ERROR', 
+            message: `Error al ejecutar mejora: ${error instanceof Error ? error.message : 'Error desconocido'}` 
+          });
+        }
+      }),
+
+    // Listar mejoras del creador
+    listImprovements: protectedProcedure.query(async ({ ctx }) => {
+      const ownerOpenId = process.env.OWNER_OPEN_ID;
+      if (ctx.user.openId !== ownerOpenId) {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo el creador puede ver mejoras' });
+      }
+
+      return db.getSystemImprovementsByCreator(ctx.user.openId);
+    }),
+
+    // Obtener mejora por ID
+    getImprovement: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input, ctx }) => {
+        const ownerOpenId = process.env.OWNER_OPEN_ID;
+        if (ctx.user.openId !== ownerOpenId) {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo el creador puede ver mejoras' });
+        }
+
+        return db.getSystemImprovementById(input.id);
+      }),
+
+    // Obtener logs de una mejora
+    getLogs: protectedProcedure
+      .input(z.object({ improvementId: z.number() }))
+      .query(async ({ input, ctx }) => {
+        const ownerOpenId = process.env.OWNER_OPEN_ID;
+        if (ctx.user.openId !== ownerOpenId) {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo el creador puede ver logs' });
+        }
+
+        return db.getImprovementLogsByImprovementId(input.improvementId);
+      }),
+
+    // Rollback de una mejora
+    rollback: protectedProcedure
+      .input(z.object({ improvementId: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        const ownerOpenId = process.env.OWNER_OPEN_ID;
+        if (ctx.user.openId !== ownerOpenId) {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo el creador puede hacer rollback' });
+        }
+
+        const improvement = await db.getSystemImprovementById(input.improvementId);
+        if (!improvement) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'Mejora no encontrada' });
+        }
+
+        if (improvement.status !== 'completed') {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'Solo se pueden revertir mejoras completadas' });
+        }
+
+        try {
+          const autoImprovementService = await import('./services/autoImprovement');
+          const rollbackData = improvement.rollbackData as Record<string, string>;
+          
+          await autoImprovementService.rollbackChanges(rollbackData);
+
+          await db.updateSystemImprovement(input.improvementId, {
+            status: 'rolled_back',
+          });
+
+          await db.createImprovementLog({
+            improvementId: input.improvementId,
+            logType: 'info',
+            message: 'Mejora revertida exitosamente',
+            step: 'rollback',
+          });
+
+          return { success: true, message: 'Mejora revertida exitosamente' };
+        } catch (error) {
+          await db.createImprovementLog({
+            improvementId: input.improvementId,
+            logType: 'error',
+            message: `Error durante rollback: ${error instanceof Error ? error.message : 'Error desconocido'}`,
+            step: 'rollback',
+          });
+
+          throw new TRPCError({ 
+            code: 'INTERNAL_SERVER_ERROR', 
+            message: `Error al revertir mejora: ${error instanceof Error ? error.message : 'Error desconocido'}` 
+          });
+        }
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

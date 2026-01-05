@@ -817,3 +817,74 @@ export const keywordGaps = mysqlTable("keyword_gaps", {
 
 export type KeywordGap = typeof keywordGaps.$inferSelect;
 export type InsertKeywordGap = typeof keywordGaps.$inferInsert;
+
+
+// ============================================
+// SISTEMA DE AUTO-MEJORA (SOLO CREADOR)
+// ============================================
+
+export const systemImprovements = mysqlTable("system_improvements", {
+  id: int("id").autoincrement().primaryKey(),
+  creatorId: varchar("creator_id", { length: 255 }).notNull(), // OWNER_OPEN_ID
+  
+  // Comando y análisis
+  command: text("command").notNull(), // Orden en lenguaje natural
+  interpretation: text("interpretation"), // Interpretación de la IA
+  executionPlan: json("execution_plan"), // Plan detallado de ejecución
+  
+  // Estado
+  status: varchar("status", { length: 50 }).notNull().default('pending'), // pending, processing, completed, failed, rolled_back
+  priority: varchar("priority", { length: 20 }).default('medium'), // low, medium, high, critical
+  category: varchar("category", { length: 50 }), // feature, bugfix, optimization, security, ui, backend
+  
+  // Tiempo
+  estimatedTime: int("estimated_time"), // minutos estimados
+  actualTime: int("actual_time"), // minutos reales
+  
+  // Cambios realizados
+  filesAffected: json("files_affected"), // Array de archivos modificados
+  changesApplied: json("changes_applied"), // Descripción detallada de cambios
+  rollbackData: json("rollback_data"), // Datos para revertir cambios
+  
+  // Resultados
+  success: int("success").default(0), // 1 si exitoso, 0 si falló
+  errorMessage: text("error_message"), // Mensaje de error si falló
+  
+  // Aprobación
+  requiresApproval: int("requires_approval").default(1), // 1 si requiere aprobación manual
+  approvedAt: timestamp("approved_at"),
+  
+  // Timestamps
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  startedAt: timestamp("started_at"),
+  completedAt: timestamp("completed_at"),
+}, (table) => ({
+  creatorIdIdx: index("system_improvements_creator_id_idx").on(table.creatorId),
+  statusIdx: index("system_improvements_status_idx").on(table.status),
+  categoryIdx: index("system_improvements_category_idx").on(table.category),
+}));
+
+export type SystemImprovement = typeof systemImprovements.$inferSelect;
+export type InsertSystemImprovement = typeof systemImprovements.$inferInsert;
+
+export const improvementLogs = mysqlTable("improvement_logs", {
+  id: int("id").autoincrement().primaryKey(),
+  improvementId: int("improvement_id").notNull(),
+  
+  // Log info
+  logType: varchar("log_type", { length: 20 }).notNull(), // info, warning, error, success
+  message: text("message").notNull(),
+  details: json("details"), // Información adicional
+  
+  // Contexto
+  step: varchar("step", { length: 100 }), // Paso del proceso (interpretation, execution, verification, etc.)
+  fileAffected: varchar("file_affected", { length: 500 }), // Archivo relacionado si aplica
+  
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
+}, (table) => ({
+  improvementIdIdx: index("improvement_logs_improvement_id_idx").on(table.improvementId),
+  logTypeIdx: index("improvement_logs_log_type_idx").on(table.logType),
+}));
+
+export type ImprovementLog = typeof improvementLogs.$inferSelect;
+export type InsertImprovementLog = typeof improvementLogs.$inferInsert;
