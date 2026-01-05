@@ -336,6 +336,13 @@ export const seoAnalyses = mysqlTable("seo_analyses", {
   relatedKeywords: text("relatedKeywords"), // JSON: [keyword1, keyword2, ...]
   suggestions: text("suggestions"), // JSON: AI-generated suggestions
   metrics: text("metrics"), // JSON: Additional SEO metrics
+  // Advanced SEO metrics
+  difficulty: int("difficulty"), // Keyword difficulty (0-100)
+  ctr: int("ctr"), // Estimated click-through rate (0-100)
+  intent: mysqlEnum("intent", ["informational", "transactional", "navigational", "commercial"]),
+  opportunity: int("opportunity"), // Opportunity score (0-100)
+  longTailVariants: text("longTailVariants"), // JSON: long-tail keyword variants
+  cluster: varchar("cluster", { length: 255 }), // Keyword cluster/topic
   status: mysqlEnum("status", ["pending", "processing", "completed", "failed"]).default("pending").notNull(),
   errorMessage: text("errorMessage"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
@@ -445,3 +452,241 @@ export const pushSubscriptions = mysqlTable("push_subscriptions", {
 
 export type PushSubscription = typeof pushSubscriptions.$inferSelect;
 export type InsertPushSubscription = typeof pushSubscriptions.$inferInsert;
+
+
+/**
+ * Rank Tracking table - tracks keyword rankings over time
+ */
+export const rankTracking = mysqlTable("rank_tracking", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  projectId: int("projectId"),
+  seoAnalysisId: int("seoAnalysisId"), // Link to seo_analyses
+  keyword: varchar("keyword", { length: 500 }).notNull(),
+  url: text("url"), // Target URL being tracked
+  position: int("position"), // Current ranking position (1-100+)
+  previousPosition: int("previousPosition"), // Previous ranking for comparison
+  searchEngine: mysqlEnum("searchEngine", ["google", "bing", "yahoo"]).default("google").notNull(),
+  location: varchar("location", { length: 100 }), // Geographic location (e.g., "US", "Spain", "Madrid")
+  device: mysqlEnum("device", ["desktop", "mobile"]).default("desktop").notNull(),
+  visibilityScore: int("visibilityScore"), // Visibility score (0-100)
+  serpFeatures: text("serpFeatures"), // JSON: featured snippets, local pack, etc.
+  competitorPositions: text("competitorPositions"), // JSON: [{domain, position}]
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  userIdx: index("rank_tracking_user_idx").on(table.userId),
+  keywordIdx: index("rank_tracking_keyword_idx").on(table.keyword),
+  seoAnalysisIdx: index("rank_tracking_seo_analysis_idx").on(table.seoAnalysisId),
+  createdAtIdx: index("rank_tracking_created_at_idx").on(table.createdAt),
+}));
+
+export type RankTracking = typeof rankTracking.$inferSelect;
+export type InsertRankTracking = typeof rankTracking.$inferInsert;
+
+/**
+ * Site Audits table - stores technical SEO audit results
+ */
+export const siteAudits = mysqlTable("site_audits", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  projectId: int("projectId"),
+  url: text("url").notNull(),
+  score: int("score"), // Overall health score (0-100)
+  crawlStatus: mysqlEnum("crawlStatus", ["pending", "crawling", "completed", "failed"]).default("pending").notNull(),
+  // Crawl issues
+  errors404: int("errors404").default(0),
+  errors500: int("errors500").default(0),
+  redirects301: int("redirects301").default(0),
+  redirects302: int("redirects302").default(0),
+  // On-page SEO issues
+  missingTitles: int("missingTitles").default(0),
+  duplicateTitles: int("duplicateTitles").default(0),
+  missingMetaDescriptions: int("missingMetaDescriptions").default(0),
+  duplicateMetaDescriptions: int("duplicateMetaDescriptions").default(0),
+  missingH1: int("missingH1").default(0),
+  missingAltText: int("missingAltText").default(0),
+  // Performance metrics
+  loadTime: int("loadTime"), // Page load time in milliseconds
+  firstContentfulPaint: int("firstContentfulPaint"),
+  largestContentfulPaint: int("largestContentfulPaint"),
+  cumulativeLayoutShift: int("cumulativeLayoutShift"), // Stored as integer (multiply by 1000)
+  // Content quality
+  thinContent: int("thinContent"), // Pages with <300 words
+  duplicateContent: int("duplicateContent"),
+  brokenLinks: int("brokenLinks"),
+  // Technical
+  httpsEnabled: int("httpsEnabled").default(0), // 0 = no, 1 = yes
+  mobileFriendly: int("mobileFriendly").default(0),
+  structuredDataValid: int("structuredDataValid").default(0),
+  robotsTxtValid: int("robotsTxtValid").default(0),
+  sitemapValid: int("sitemapValid").default(0),
+  // Detailed results
+  issues: text("issues"), // JSON: [{type, severity, message, url}]
+  recommendations: text("recommendations"), // JSON: AI-generated recommendations
+  pagesAnalyzed: int("pagesAnalyzed").default(0),
+  status: mysqlEnum("status", ["pending", "processing", "completed", "failed"]).default("pending").notNull(),
+  errorMessage: text("errorMessage"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  completedAt: timestamp("completedAt"),
+}, (table) => ({
+  userIdx: index("site_audits_user_idx").on(table.userId),
+  projectIdx: index("site_audits_project_idx").on(table.projectId),
+  createdAtIdx: index("site_audits_created_at_idx").on(table.createdAt),
+}));
+
+export type SiteAudit = typeof siteAudits.$inferSelect;
+export type InsertSiteAudit = typeof siteAudits.$inferInsert;
+
+/**
+ * Competitors table - stores competitor analysis data
+ */
+export const competitors = mysqlTable("competitors", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  projectId: int("projectId"),
+  domain: varchar("domain", { length: 255 }).notNull(),
+  name: varchar("name", { length: 255 }),
+  // Discovery metrics
+  overlapScore: int("overlapScore"), // Keyword overlap score (0-100)
+  commonKeywords: int("commonKeywords"), // Number of shared keywords
+  marketShare: int("marketShare"), // Estimated market share (0-100)
+  // Traffic estimates
+  organicTraffic: int("organicTraffic"), // Estimated monthly organic traffic
+  paidTraffic: int("paidTraffic"), // Estimated monthly paid traffic
+  // Authority metrics
+  domainAuthority: int("domainAuthority"), // Domain authority (0-100)
+  backlinks: int("backlinks"), // Total backlinks
+  referringDomains: int("referringDomains"), // Unique referring domains
+  // Keyword data
+  topKeywords: text("topKeywords"), // JSON: [{keyword, position, volume}]
+  keywordGaps: text("keywordGaps"), // JSON: keywords they rank for but we don't
+  // Content analysis
+  topPages: text("topPages"), // JSON: [{url, traffic, keywords}]
+  contentStrategy: text("contentStrategy"), // JSON: AI analysis of content strategy
+  // Status
+  lastAnalyzed: timestamp("lastAnalyzed"),
+  status: mysqlEnum("status", ["active", "archived"]).default("active").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  userIdx: index("competitors_user_idx").on(table.userId),
+  projectIdx: index("competitors_project_idx").on(table.projectId),
+  domainIdx: index("competitors_domain_idx").on(table.domain),
+}));
+
+export type Competitor = typeof competitors.$inferSelect;
+export type InsertCompetitor = typeof competitors.$inferInsert;
+
+
+/**
+ * Backlinks table - stores backlink analysis data
+ */
+export const backlinks = mysqlTable("backlinks", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  projectId: int("projectId"),
+  targetUrl: text("targetUrl").notNull(), // URL being analyzed
+  sourceUrl: text("sourceUrl").notNull(), // URL linking to target
+  sourceDomain: varchar("sourceDomain", { length: 255 }),
+  anchorText: text("anchorText"),
+  linkType: mysqlEnum("linkType", ["dofollow", "nofollow"]).default("dofollow").notNull(),
+  // Authority metrics
+  domainAuthority: int("domainAuthority"), // 0-100
+  pageAuthority: int("pageAuthority"), // 0-100
+  trustScore: int("trustScore"), // 0-100
+  spamScore: int("spamScore"), // 0-100
+  // Link attributes
+  isInternal: int("isInternal").default(0).notNull(), // 0 = external, 1 = internal
+  isToxic: int("isToxic").default(0).notNull(), // 0 = healthy, 1 = toxic
+  linkPosition: mysqlEnum("linkPosition", ["content", "footer", "sidebar", "navigation"]),
+  // Discovery
+  firstSeen: timestamp("firstSeen"),
+  lastSeen: timestamp("lastSeen"),
+  status: mysqlEnum("status", ["active", "lost", "broken"]).default("active").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  userIdx: index("backlinks_user_idx").on(table.userId),
+  projectIdx: index("backlinks_project_idx").on(table.projectId),
+  targetUrlIdx: index("backlinks_target_url_idx").on(table.targetUrl),
+  sourceDomainIdx: index("backlinks_source_domain_idx").on(table.sourceDomain),
+}));
+
+export type Backlink = typeof backlinks.$inferSelect;
+export type InsertBacklink = typeof backlinks.$inferInsert;
+
+/**
+ * Content Analyses table - stores content optimization analysis
+ */
+export const contentAnalyses = mysqlTable("content_analyses", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  projectId: int("projectId"),
+  url: text("url"),
+  title: text("title"),
+  content: text("content").notNull(),
+  targetKeyword: varchar("targetKeyword", { length: 500 }),
+  // SEO Scores
+  overallScore: int("overallScore"), // 0-100
+  keywordOptimization: int("keywordOptimization"), // 0-100
+  readabilityScore: int("readabilityScore"), // 0-100
+  contentQuality: int("contentQuality"), // 0-100
+  // Content metrics
+  wordCount: int("wordCount"),
+  sentenceCount: int("sentenceCount"),
+  paragraphCount: int("paragraphCount"),
+  headingCount: int("headingCount"),
+  imageCount: int("imageCount"),
+  linkCount: int("linkCount"),
+  // Keyword analysis
+  keywordDensity: int("keywordDensity"), // Percentage * 100 (e.g., 2.5% = 250)
+  keywordFrequency: int("keywordFrequency"),
+  lsiKeywords: text("lsiKeywords"), // JSON array
+  // Readability
+  fleschReadingEase: int("fleschReadingEase"), // 0-100
+  avgWordsPerSentence: int("avgWordsPerSentence"),
+  avgSyllablesPerWord: int("avgSyllablesPerWord"),
+  // AI Analysis
+  suggestions: text("suggestions"), // JSON: AI-generated improvement suggestions
+  missingElements: text("missingElements"), // JSON: missing SEO elements
+  competitorComparison: text("competitorComparison"), // JSON: comparison with top-ranking content
+  status: mysqlEnum("status", ["pending", "processing", "completed", "failed"]).default("pending").notNull(),
+  errorMessage: text("errorMessage"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  completedAt: timestamp("completedAt"),
+}, (table) => ({
+  userIdx: index("content_analyses_user_idx").on(table.userId),
+  projectIdx: index("content_analyses_project_idx").on(table.projectId),
+  createdAtIdx: index("content_analyses_created_at_idx").on(table.createdAt),
+}));
+
+export type ContentAnalysis = typeof contentAnalyses.$inferSelect;
+export type InsertContentAnalysis = typeof contentAnalyses.$inferInsert;
+
+/**
+ * Competitor Keywords table - stores competitor keyword analysis
+ */
+export const competitorKeywords = mysqlTable("competitor_keywords", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  competitorId: int("competitorId").notNull(), // Reference to competitors table
+  keyword: varchar("keyword", { length: 500 }).notNull(),
+  position: int("position"), // Current ranking position
+  previousPosition: int("previousPosition"),
+  searchVolume: int("searchVolume"),
+  difficulty: int("difficulty"), // 0-100
+  estimatedTraffic: int("estimatedTraffic"),
+  url: text("url"), // Ranking URL
+  // Gap analysis
+  isGap: int("isGap").default(0).notNull(), // 0 = we also rank, 1 = gap opportunity
+  ourPosition: int("ourPosition"), // Our position for this keyword (if we rank)
+  opportunityScore: int("opportunityScore"), // 0-100
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  userIdx: index("competitor_keywords_user_idx").on(table.userId),
+  competitorIdx: index("competitor_keywords_competitor_idx").on(table.competitorId),
+  keywordIdx: index("competitor_keywords_keyword_idx").on(table.keyword),
+}));
+
+export type CompetitorKeyword = typeof competitorKeywords.$inferSelect;
+export type InsertCompetitorKeyword = typeof competitorKeywords.$inferInsert;

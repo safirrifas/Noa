@@ -21,7 +21,13 @@ import {
   alerts, InsertAlert, Alert,
   shares, InsertShare, Share,
   comments, InsertComment, Comment,
-  activityLogs, InsertActivityLog, ActivityLog
+  activityLogs, InsertActivityLog, ActivityLog,
+  rankTracking, InsertRankTracking, RankTracking,
+  siteAudits, InsertSiteAudit, SiteAudit,
+  competitors, InsertCompetitor, Competitor,
+  backlinks, InsertBacklink, Backlink,
+  contentAnalyses, InsertContentAnalysis, ContentAnalysis,
+  competitorKeywords, InsertCompetitorKeyword, CompetitorKeyword
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -1157,4 +1163,426 @@ export async function searchSeoAnalyses(userId: number, searchTerm: string, limi
       )
     )
     .limit(limit);
+}
+
+
+// ========================================
+// RANK TRACKING HELPERS
+// ========================================
+
+export async function createRankTracking(data: InsertRankTracking) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection not available");
+  
+  const [result] = await db.insert(rankTracking).values(data);
+  return result;
+}
+
+export async function getRankTrackingByKeyword(userId: number, keyword: string, limit: number = 30) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(rankTracking)
+    .where(
+      and(
+        eq(rankTracking.userId, userId),
+        eq(rankTracking.keyword, keyword)
+      )
+    )
+    .orderBy(desc(rankTracking.createdAt))
+    .limit(limit);
+}
+
+export async function getRankTrackingBySeoAnalysis(seoAnalysisId: number, limit: number = 30) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(rankTracking)
+    .where(eq(rankTracking.seoAnalysisId, seoAnalysisId))
+    .orderBy(desc(rankTracking.createdAt))
+    .limit(limit);
+}
+
+export async function getRankTrackingByProject(projectId: number, limit: number = 100) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(rankTracking)
+    .where(eq(rankTracking.projectId, projectId))
+    .orderBy(desc(rankTracking.createdAt))
+    .limit(limit);
+}
+
+export async function getLatestRankings(userId: number, limit: number = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  // Get latest ranking for each unique keyword
+  return db
+    .select()
+    .from(rankTracking)
+    .where(eq(rankTracking.userId, userId))
+    .orderBy(desc(rankTracking.createdAt))
+    .limit(limit);
+}
+
+// ========================================
+// SITE AUDIT HELPERS
+// ========================================
+
+export async function createSiteAudit(data: InsertSiteAudit) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection not available");
+  
+  const [result] = await db.insert(siteAudits).values(data);
+  return result;
+}
+
+export async function getSiteAuditById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const [result] = await db
+    .select()
+    .from(siteAudits)
+    .where(eq(siteAudits.id, id))
+    .limit(1);
+  
+  return result || null;
+}
+
+export async function getSiteAuditsByUser(userId: number, limit: number = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(siteAudits)
+    .where(eq(siteAudits.userId, userId))
+    .orderBy(desc(siteAudits.createdAt))
+    .limit(limit);
+}
+
+export async function getSiteAuditsByProject(projectId: number, limit: number = 20) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(siteAudits)
+    .where(eq(siteAudits.projectId, projectId))
+    .orderBy(desc(siteAudits.createdAt))
+    .limit(limit);
+}
+
+export async function updateSiteAudit(id: number, data: Partial<InsertSiteAudit>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection not available");
+  
+  await db
+    .update(siteAudits)
+    .set(data)
+    .where(eq(siteAudits.id, id));
+  
+  return getSiteAuditById(id);
+}
+
+// ========================================
+// COMPETITOR HELPERS
+// ========================================
+
+export async function createCompetitor(data: InsertCompetitor) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection not available");
+  
+  const [result] = await db.insert(competitors).values(data);
+  return result;
+}
+
+export async function getCompetitorById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const [result] = await db
+    .select()
+    .from(competitors)
+    .where(eq(competitors.id, id))
+    .limit(1);
+  
+  return result || null;
+}
+
+export async function getCompetitorsByUser(userId: number, limit: number = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(competitors)
+    .where(
+      and(
+        eq(competitors.userId, userId),
+        eq(competitors.status, "active")
+      )
+    )
+    .orderBy(desc(competitors.overlapScore))
+    .limit(limit);
+}
+
+export async function getCompetitorsByProject(projectId: number, limit: number = 20) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(competitors)
+    .where(
+      and(
+        eq(competitors.projectId, projectId),
+        eq(competitors.status, "active")
+      )
+    )
+    .orderBy(desc(competitors.overlapScore))
+    .limit(limit);
+}
+
+export async function updateCompetitor(id: number, data: Partial<InsertCompetitor>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection not available");
+  
+  await db
+    .update(competitors)
+    .set(data)
+    .where(eq(competitors.id, id));
+  
+  return getCompetitorById(id);
+}
+
+export async function deleteCompetitor(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection not available");
+  
+  await db
+    .update(competitors)
+    .set({ status: "archived" })
+    .where(eq(competitors.id, id));
+}
+
+export async function getCompetitorByDomain(userId: number, domain: string) {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const [result] = await db
+    .select()
+    .from(competitors)
+    .where(
+      and(
+        eq(competitors.userId, userId),
+        eq(competitors.domain, domain),
+        eq(competitors.status, "active")
+      )
+    )
+    .limit(1);
+  
+  return result || null;
+}
+
+
+// ========================================
+// BACKLINK HELPERS
+// ========================================
+
+export async function createBacklink(data: InsertBacklink) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection not available");
+  
+  const [result] = await db.insert(backlinks).values(data);
+  return result;
+}
+
+export async function getBacklinksByTargetUrl(userId: number, targetUrl: string, limit: number = 100) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(backlinks)
+    .where(
+      and(
+        eq(backlinks.userId, userId),
+        eq(backlinks.targetUrl, targetUrl)
+      )
+    )
+    .orderBy(desc(backlinks.domainAuthority))
+    .limit(limit);
+}
+
+export async function getBacklinksByProject(projectId: number, limit: number = 100) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(backlinks)
+    .where(eq(backlinks.projectId, projectId))
+    .orderBy(desc(backlinks.domainAuthority))
+    .limit(limit);
+}
+
+export async function getBacklinksByUser(userId: number, limit: number = 100) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(backlinks)
+    .where(eq(backlinks.userId, userId))
+    .orderBy(desc(backlinks.createdAt))
+    .limit(limit);
+}
+
+export async function getToxicBacklinks(userId: number, limit: number = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(backlinks)
+    .where(
+      and(
+        eq(backlinks.userId, userId),
+        eq(backlinks.isToxic, 1)
+      )
+    )
+    .orderBy(desc(backlinks.spamScore))
+    .limit(limit);
+}
+
+export async function updateBacklink(id: number, data: Partial<InsertBacklink>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection not available");
+  
+  await db
+    .update(backlinks)
+    .set(data)
+    .where(eq(backlinks.id, id));
+}
+
+// ========================================
+// CONTENT ANALYSIS HELPERS
+// ========================================
+
+export async function createContentAnalysis(data: InsertContentAnalysis) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection not available");
+  
+  const [result] = await db.insert(contentAnalyses).values(data);
+  return result;
+}
+
+export async function getContentAnalysisById(id: number) {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const [result] = await db
+    .select()
+    .from(contentAnalyses)
+    .where(eq(contentAnalyses.id, id))
+    .limit(1);
+  
+  return result || null;
+}
+
+export async function getContentAnalysesByUser(userId: number, limit: number = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(contentAnalyses)
+    .where(eq(contentAnalyses.userId, userId))
+    .orderBy(desc(contentAnalyses.createdAt))
+    .limit(limit);
+}
+
+export async function getContentAnalysesByProject(projectId: number, limit: number = 20) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(contentAnalyses)
+    .where(eq(contentAnalyses.projectId, projectId))
+    .orderBy(desc(contentAnalyses.createdAt))
+    .limit(limit);
+}
+
+export async function updateContentAnalysis(id: number, data: Partial<InsertContentAnalysis>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection not available");
+  
+  await db
+    .update(contentAnalyses)
+    .set(data)
+    .where(eq(contentAnalyses.id, id));
+  
+  return getContentAnalysisById(id);
+}
+
+// ========================================
+// COMPETITOR KEYWORDS HELPERS
+// ========================================
+
+export async function createCompetitorKeyword(data: InsertCompetitorKeyword) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection not available");
+  
+  const [result] = await db.insert(competitorKeywords).values(data);
+  return result;
+}
+
+export async function getCompetitorKeywordsByCompetitor(competitorId: number, limit: number = 100) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(competitorKeywords)
+    .where(eq(competitorKeywords.competitorId, competitorId))
+    .orderBy(desc(competitorKeywords.searchVolume))
+    .limit(limit);
+}
+
+export async function getKeywordGaps(userId: number, competitorId: number, limit: number = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db
+    .select()
+    .from(competitorKeywords)
+    .where(
+      and(
+        eq(competitorKeywords.userId, userId),
+        eq(competitorKeywords.competitorId, competitorId),
+        eq(competitorKeywords.isGap, 1)
+      )
+    )
+    .orderBy(desc(competitorKeywords.opportunityScore))
+    .limit(limit);
+}
+
+export async function updateCompetitorKeyword(id: number, data: Partial<InsertCompetitorKeyword>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database connection not available");
+  
+  await db
+    .update(competitorKeywords)
+    .set(data)
+    .where(eq(competitorKeywords.id, id));
 }

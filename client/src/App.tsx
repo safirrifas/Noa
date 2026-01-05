@@ -22,6 +22,11 @@ import WebIntegrations from "./pages/WebIntegrations";
 import WebAutomations from "./pages/WebAutomations";
 import Diagnostics from "./pages/Diagnostics";
 import SeoAnalysis from "./pages/SeoAnalysis";
+import RankTracking from "./pages/RankTracking";
+import SiteAudit from "./pages/SiteAudit";
+import CompetitorAnalysis from "./pages/CompetitorAnalysis";
+import BacklinkAnalysis from "./pages/BacklinkAnalysis";
+import ContentAnalyzer from "./pages/ContentAnalyzer";
 import Favorites from "./pages/Favorites";
 import Shared from "./pages/Shared";
 import Alerts from "./pages/Alerts";
@@ -48,6 +53,11 @@ function Router() {
       <Route path={"/automations"} component={WebAutomations} />
       <Route path={"/diagnostics"} component={Diagnostics} />
       <Route path={"/seo-analysis"} component={SeoAnalysis} />
+      <Route path={"/rank-tracking"} component={RankTracking} />
+      <Route path={"/site-audit"} component={SiteAudit} />
+      <Route path={"/competitor-analysis"} component={CompetitorAnalysis} />
+      <Route path={"/backlink-analysis"} component={BacklinkAnalysis} />
+      <Route path={"/content-analyzer"} component={ContentAnalyzer} />
       <Route path={"/favorites"} component={Favorites} />
       <Route path={"/dashboard"} component={Dashboard} />
       <Route path={"/alerts"} component={Alerts} />
