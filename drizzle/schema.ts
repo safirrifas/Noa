@@ -690,3 +690,130 @@ export const competitorKeywords = mysqlTable("competitor_keywords", {
 
 export type CompetitorKeyword = typeof competitorKeywords.$inferSelect;
 export type InsertCompetitorKeyword = typeof competitorKeywords.$inferInsert;
+
+
+// ============================================
+// FASE 3: AI Writing Assistant & Content Brief
+// ============================================
+
+export const contentBriefs = mysqlTable("content_briefs", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  targetKeyword: varchar("target_keyword", { length: 500 }).notNull(),
+  title: text("title").notNull(),
+  
+  // Brief Structure
+  targetWordCount: int("target_word_count"),
+  readingLevel: varchar("reading_level", { length: 50 }), // beginner, intermediate, advanced
+  contentType: varchar("content_type", { length: 50 }), // blog, article, guide, tutorial, landing_page
+  tone: varchar("tone", { length: 50 }), // professional, casual, friendly, authoritative
+  
+  // SEO Requirements
+  primaryKeywords: json("primary_keywords"), // JSON array
+  secondaryKeywords: json("secondary_keywords"), // JSON array
+  lsiKeywords: json("lsi_keywords"), // JSON array
+  targetAudience: text("target_audience"),
+  searchIntent: varchar("search_intent", { length: 50 }), // informational, transactional, navigational, commercial
+  
+  // Content Structure
+  outline: json("outline"), // JSON array of sections
+  headings: json("headings"), // JSON array of H2/H3
+  questionsToAnswer: json("questions_to_answer"), // JSON array
+  
+  // Competitor Analysis
+  topCompetitors: json("top_competitors"), // JSON array of URLs
+  competitorWordCount: int("competitor_word_count"),
+  competitorHeadings: json("competitor_headings"), // JSON array
+  contentGaps: json("content_gaps"), // JSON array
+  
+  // AI Suggestions
+  suggestedTopics: json("suggested_topics"), // JSON array
+  internalLinkSuggestions: json("internal_link_suggestions"), // JSON array
+  externalLinkSuggestions: json("external_link_suggestions"), // JSON array
+  imageSuggestions: json("image_suggestions"), // JSON array
+  
+  // Metadata
+  metaTitle: varchar("meta_title", { length: 255 }),
+  metaDescription: text("meta_description"),
+  focusKeyphrase: varchar("focus_keyphrase", { length: 255 }),
+  
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  userIdIdx: index("content_briefs_user_id_idx").on(table.userId),
+  targetKeywordIdx: index("content_briefs_target_keyword_idx").on(table.targetKeyword),
+}));
+
+export type ContentBrief = typeof contentBriefs.$inferSelect;
+export type InsertContentBrief = typeof contentBriefs.$inferInsert;
+
+export const aiGeneratedContent = mysqlTable("ai_generated_content", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  briefId: int("brief_id"), // Optional reference to content brief
+  
+  // Input
+  prompt: text("prompt").notNull(),
+  contentType: varchar("content_type", { length: 100 }), // paragraph, headline, meta_description, introduction, conclusion, full_article
+  targetKeyword: varchar("target_keyword", { length: 500 }),
+  tone: varchar("tone", { length: 50 }),
+  wordCount: int("word_count"),
+  
+  // Output
+  generatedText: text("generated_text").notNull(),
+  
+  // Quality Metrics
+  seoScore: int("seo_score"), // 0-100
+  readabilityScore: int("readability_score"), // 0-100
+  keywordDensity: varchar("keyword_density", { length: 20 }),
+  
+  // Metadata
+  model: varchar("model", { length: 50 }), // gpt-4, gpt-3.5-turbo
+  tokensUsed: int("tokens_used"),
+  generationTime: int("generation_time"), // milliseconds
+  
+  // User Actions
+  isEdited: int("is_edited").default(0),
+  isFavorite: int("is_favorite").default(0),
+  
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  userIdIdx: index("ai_generated_content_user_id_idx").on(table.userId),
+  briefIdIdx: index("ai_generated_content_brief_id_idx").on(table.briefId),
+}));
+
+export type AIGeneratedContent = typeof aiGeneratedContent.$inferSelect;
+export type InsertAIGeneratedContent = typeof aiGeneratedContent.$inferInsert;
+
+export const keywordGaps = mysqlTable("keyword_gaps", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  
+  // Analysis Input
+  myDomain: varchar("my_domain", { length: 255 }).notNull(),
+  competitorDomain: varchar("competitor_domain", { length: 255 }).notNull(),
+  
+  // Gap Analysis Results
+  totalGaps: int("total_gaps"),
+  highOpportunityGaps: int("high_opportunity_gaps"), // Count of gaps with opportunity > 70
+  
+  // Keywords
+  gapKeywords: json("gap_keywords"), // JSON array of keyword objects
+  
+  // Aggregate Metrics
+  potentialTraffic: int("potential_traffic"), // Sum of search volumes
+  avgDifficulty: varchar("avg_difficulty", { length: 20 }),
+  avgOpportunity: varchar("avg_opportunity", { length: 20 }),
+  
+  // Recommendations
+  quickWins: json("quick_wins"), // JSON array - low difficulty, high opportunity
+  longTermTargets: json("long_term_targets"), // JSON array - high difficulty, high opportunity
+  
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  userIdIdx: index("keyword_gaps_user_id_idx").on(table.userId),
+  myDomainIdx: index("keyword_gaps_my_domain_idx").on(table.myDomain),
+}));
+
+export type KeywordGap = typeof keywordGaps.$inferSelect;
+export type InsertKeywordGap = typeof keywordGaps.$inferInsert;

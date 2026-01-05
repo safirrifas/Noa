@@ -544,7 +544,7 @@ export default function SeoAnalysis() {
                   /* Comparación */
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {selectedAnalysis.comparisons.map((comp: any, index: number) => (
+                      {selectedAnalysis.comparisons && selectedAnalysis.comparisons.length > 0 ? selectedAnalysis.comparisons.map((comp: any, index: number) => (
                         <Card key={index}>
                           <CardHeader className="pb-3">
                             <CardTitle className="text-base">{comp.keyword}</CardTitle>
@@ -566,7 +566,9 @@ export default function SeoAnalysis() {
                             </div>
                           </CardContent>
                         </Card>
-                      ))}
+                      )) : (
+                        <p className="text-muted-foreground text-center py-4">No hay datos de comparación disponibles</p>
+                      )}
                     </div>
                     {selectedAnalysis.recommendation && (
                       <Card className="bg-blue-50 border-blue-200">
@@ -587,7 +589,7 @@ export default function SeoAnalysis() {
                   <div className="space-y-3">
                     <h4 className="font-semibold">Keywords Sugeridas</h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                      {selectedAnalysis.suggestions.map((suggestion: string, index: number) => (
+                      {selectedAnalysis.suggestions && selectedAnalysis.suggestions.length > 0 ? selectedAnalysis.suggestions.map((suggestion: string, index: number) => (
                         <div
                           key={index}
                           className="p-3 border rounded-lg hover:bg-accent cursor-pointer transition-colors"
@@ -599,7 +601,9 @@ export default function SeoAnalysis() {
                         >
                           <p className="text-sm font-medium">{suggestion}</p>
                         </div>
-                      ))}
+                      )) : (
+                        <p className="text-muted-foreground text-center py-4">No hay sugerencias disponibles</p>
+                      )}
                     </div>
                   </div>
                 ) : (
