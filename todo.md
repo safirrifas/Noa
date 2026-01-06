@@ -1047,3 +1047,35 @@
 - [x] Documentar flujo de trabajo: local → Git → servidor
 - [x] Crear guía de troubleshooting para servidor
 - [x] Preparar paquete final con todos los archivos
+
+
+## Script de Instalación Automática - Nueva Fase
+
+### Fase 1: Recopilar Información
+- [x] Obtener dominio del usuario
+- [x] Obtener URL del repositorio Git
+- [x] Obtener credenciales de base de datos
+- [x] Obtener email del creador
+
+### Fase 2: Crear Script de Instalación
+- [x] Script de instalación de dependencias del sistema
+- [x] Script de clonación y configuración del proyecto
+- [x] Script de compilación y despliegue
+- [x] Script de configuración de Nginx
+- [x] Script de configuración de SSL
+- [x] Script de configuración de PM2
+
+### Fase 3: Configuración de Variables
+- [x] Script interactivo para configurar .env
+- [x] Validación de credenciales
+- [x] Generación de secrets automáticos
+
+### Fase 4: Validación
+- [x] Verificar sintaxis de scripts
+- [x] Probar lógica de instalación
+- [x] Agregar manejo de errores
+
+### Fase 5: Entrega
+- [x] Crear README de instalación rápida
+- [ ] Empaquetar scripts
+- [ ] Crear checkpoint final
