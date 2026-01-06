@@ -1079,3 +1079,13 @@
 - [x] Crear README de instalación rápida
 - [ ] Empaquetar scripts
 - [ ] Crear checkpoint final
+
+
+## Actualización Script para Infraestructura Existente
+
+### Adaptaciones Necesarias
+- [ ] Detectar y usar SSL existente en lugar de instalar Certbot
+- [ ] Configurar para MySQL local en lugar de TiDB Cloud
+- [ ] Ajustar configuración de Nginx para no sobrescribir SSL
+- [ ] Omitir instalación de dependencias ya existentes
+- [ ] Actualizar documentación con nueva configuración
