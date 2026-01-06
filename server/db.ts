@@ -29,7 +29,10 @@ import {
   contentAnalyses, InsertContentAnalysis, ContentAnalysis,
   competitorKeywords, InsertCompetitorKeyword, CompetitorKeyword,
   systemImprovements, InsertSystemImprovement, SystemImprovement,
-  improvementLogs, InsertImprovementLog, ImprovementLog
+  improvementLogs, InsertImprovementLog, ImprovementLog,
+  aiGeneratedContent, InsertAIGeneratedContent, AIGeneratedContent,
+  contentBriefs, InsertContentBrief, ContentBrief,
+  keywordGaps, InsertKeywordGap, KeywordGap
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -1668,4 +1671,126 @@ export async function getImprovementLogsByType(improvementId: number, logType: s
       eq(improvementLogs.logType, logType)
     ))
     .orderBy(improvementLogs.timestamp);
+}
+
+
+// ============================================
+// AI GENERATED CONTENT HELPERS
+// ============================================
+
+export async function createAIGeneratedContent(data: InsertAIGeneratedContent) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const result = await db.insert(aiGeneratedContent).values(data);
+  const insertId = Number(result[0].insertId);
+  return await getAIGeneratedContentById(insertId);
+}
+
+export async function getAIGeneratedContentById(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const result = await db.select().from(aiGeneratedContent).where(eq(aiGeneratedContent.id, id));
+  return result[0] || null;
+}
+
+export async function getAIGeneratedContentByUser(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  return await db.select().from(aiGeneratedContent)
+    .where(eq(aiGeneratedContent.userId, userId))
+    .orderBy(desc(aiGeneratedContent.createdAt));
+}
+
+export async function updateAIGeneratedContent(id: number, data: Partial<InsertAIGeneratedContent>) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  await db.update(aiGeneratedContent).set(data).where(eq(aiGeneratedContent.id, id));
+  return await getAIGeneratedContentById(id);
+}
+
+export async function deleteAIGeneratedContent(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  await db.delete(aiGeneratedContent).where(eq(aiGeneratedContent.id, id));
+}
+
+// ============================================
+// CONTENT BRIEF HELPERS
+// ============================================
+
+export async function createContentBrief(data: InsertContentBrief) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const result = await db.insert(contentBriefs).values(data);
+  const insertId = Number(result[0].insertId);
+  return await getContentBriefById(insertId);
+}
+
+export async function getContentBriefById(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const result = await db.select().from(contentBriefs).where(eq(contentBriefs.id, id));
+  return result[0] || null;
+}
+
+export async function getContentBriefsByUser(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  return await db.select().from(contentBriefs)
+    .where(eq(contentBriefs.userId, userId))
+    .orderBy(desc(contentBriefs.createdAt));
+}
+
+export async function updateContentBrief(id: number, data: Partial<InsertContentBrief>) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  await db.update(contentBriefs).set(data).where(eq(contentBriefs.id, id));
+  return await getContentBriefById(id);
+}
+
+export async function deleteContentBrief(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  await db.delete(contentBriefs).where(eq(contentBriefs.id, id));
+}
+
+// ============================================
+// KEYWORD GAP HELPERS
+// ============================================
+
+export async function createKeywordGap(data: InsertKeywordGap) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const result = await db.insert(keywordGaps).values(data);
+  const insertId = Number(result[0].insertId);
+  return await getKeywordGapById(insertId);
+}
+
+export async function getKeywordGapById(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const result = await db.select().from(keywordGaps).where(eq(keywordGaps.id, id));
+  return result[0] || null;
+}
+
+export async function getKeywordGapsByUser(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  return await db.select().from(keywordGaps)
+    .where(eq(keywordGaps.userId, userId))
+    .orderBy(desc(keywordGaps.createdAt));
+}
+
+export async function getKeywordGapsByCompetitor(competitorDomain: string) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  return await db.select().from(keywordGaps)
+    .where(eq(keywordGaps.competitorDomain, competitorDomain))
+    .orderBy(desc(keywordGaps.createdAt));
+}
+
+export async function deleteKeywordGap(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  await db.delete(keywordGaps).where(eq(keywordGaps.id, id));
 }

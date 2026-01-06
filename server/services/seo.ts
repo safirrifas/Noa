@@ -1100,3 +1100,254 @@ Return ONLY valid JSON with array of keywords.`;
     throw error;
   }
 }
+
+
+// ============================================
+// AI WRITING ASSISTANT
+// ============================================
+
+/**
+ * Generate SEO-optimized content with AI
+ */
+export async function generateSeoContent(params: {
+  topic: string;
+  targetKeyword: string;
+  contentType: 'blog_post' | 'product_description' | 'landing_page' | 'meta_description';
+  tone: 'professional' | 'casual' | 'friendly' | 'authoritative';
+  wordCount: number;
+  userId: number;
+}): Promise<{
+  content: string;
+  title: string;
+  metaDescription: string;
+  keywords: string[];
+  readabilityScore: number;
+  seoScore: number;
+  suggestions: string[];
+}> {
+  try {
+    const { topic, targetKeyword, contentType, tone, wordCount } = params;
+
+    const contentTypeInstructions = {
+      blog_post: `Escribe un artículo de blog completo y bien estructurado con introducción, desarrollo y conclusión. Usa encabezados H2 y H3 para organizar el contenido.`,
+      product_description: `Escribe una descripción de producto persuasiva que destaque beneficios, características y llamados a la acción.`,
+      landing_page: `Escribe el contenido para una landing page convincente con hero section, beneficios, características, testimonios y CTA.`,
+      meta_description: `Escribe una meta descripción concisa y atractiva de máximo 160 caracteres que incluya la keyword objetivo.`
+    };
+
+    const toneInstructions = {
+      professional: 'Usa un tono profesional y formal.',
+      casual: 'Usa un tono casual y conversacional.',
+      friendly: 'Usa un tono amigable y cercano.',
+      authoritative: 'Usa un tono autoritativo y experto.'
+    };
+
+    const prompt = `Genera contenido SEO optimizado sobre: "${topic}"
+
+Keyword objetivo: "${targetKeyword}"
+Tipo de contenido: ${contentType}
+Tono: ${tone}
+Longitud objetivo: ${wordCount} palabras
+
+${contentTypeInstructions[contentType]}
+${toneInstructions[tone]}
+
+IMPORTANTE:
+- Incluye la keyword objetivo de forma natural (densidad 1-2%)
+- Usa variaciones y sinónimos de la keyword
+- Optimiza para intención de búsqueda
+- Incluye LSI keywords relacionadas
+- Estructura el contenido para lecturabilidad
+
+Proporciona:
+1. Título optimizado (H1) con la keyword
+2. Meta descripción (máx 160 caracteres)
+3. Contenido completo optimizado para SEO
+4. Lista de keywords secundarias usadas
+5. Score de legibilidad estimado (0-100)
+6. Score SEO estimado (0-100)
+7. 3-5 sugerencias de mejora`;
+
+    const response = await invokeLLM({
+      messages: [
+        {
+          role: "system",
+          content: "Eres un experto en redacción SEO y content marketing. Generas contenido optimizado, natural y valioso para los usuarios."
+        },
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: "seo_content",
+          strict: true,
+          schema: {
+            type: "object",
+            properties: {
+              title: { type: "string" },
+              metaDescription: { type: "string" },
+              content: { type: "string" },
+              keywords: {
+                type: "array",
+                items: { type: "string" }
+              },
+              readabilityScore: { type: "number" },
+              seoScore: { type: "number" },
+              suggestions: {
+                type: "array",
+                items: { type: "string" }
+              }
+            },
+            required: ["title", "metaDescription", "content", "keywords", "readabilityScore", "seoScore", "suggestions"],
+            additionalProperties: false
+          }
+        }
+      }
+    });
+
+    const content = response.choices[0]?.message?.content;
+    if (!content) {
+      throw new Error("No response from AI");
+    }
+
+    const result = JSON.parse(typeof content === 'string' ? content : JSON.stringify(content));
+    return result;
+  } catch (error) {
+    console.error("[SEO] AI content generation error:", error);
+    throw error;
+  }
+}
+
+// ============================================
+// CONTENT BRIEF GENERATOR
+// ============================================
+
+/**
+ * Generate comprehensive content brief for SEO content
+ */
+export async function generateContentBrief(params: {
+  targetKeyword: string;
+  userId: number;
+}): Promise<{
+  keyword: string;
+  searchIntent: string;
+  recommendedWordCount: number;
+  recommendedHeadings: string[];
+  topicsCover: string[];
+  questionsToAnswer: string[];
+  competitorAnalysis: {
+    avgWordCount: number;
+    commonHeadings: string[];
+    commonTopics: string[];
+  };
+  lsiKeywords: string[];
+  internalLinkSuggestions: string[];
+  externalLinkSuggestions: string[];
+}> {
+  try {
+    const { targetKeyword } = params;
+
+    const prompt = `Genera un content brief completo para la keyword: "${targetKeyword}"
+
+Analiza la intención de búsqueda y proporciona:
+
+1. Intención de búsqueda (informational, navigational, transactional, commercial)
+2. Longitud recomendada del contenido (en palabras)
+3. Estructura de encabezados recomendada (H2, H3)
+4. Temas principales a cubrir
+5. Preguntas frecuentes a responder
+6. Análisis de competidores:
+   - Longitud promedio de contenido de top 10
+   - Encabezados comunes en top 10
+   - Temas comunes en top 10
+7. LSI keywords (10-15 keywords relacionadas)
+8. Sugerencias de enlaces internos (temas relacionados)
+9. Sugerencias de enlaces externos (fuentes autoritativas)
+
+Proporciona un brief completo y accionable para crear contenido que rankee bien.`;
+
+    const response = await invokeLLM({
+      messages: [
+        {
+          role: "system",
+          content: "Eres un experto en SEO content strategy. Generas content briefs detallados basados en análisis de SERP y mejores prácticas."
+        },
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: "content_brief",
+          strict: true,
+          schema: {
+            type: "object",
+            properties: {
+              keyword: { type: "string" },
+              searchIntent: { type: "string", enum: ["informational", "navigational", "transactional", "commercial"] },
+              recommendedWordCount: { type: "integer" },
+              recommendedHeadings: {
+                type: "array",
+                items: { type: "string" }
+              },
+              topicsCover: {
+                type: "array",
+                items: { type: "string" }
+              },
+              questionsToAnswer: {
+                type: "array",
+                items: { type: "string" }
+              },
+              competitorAnalysis: {
+                type: "object",
+                properties: {
+                  avgWordCount: { type: "integer" },
+                  commonHeadings: {
+                    type: "array",
+                    items: { type: "string" }
+                  },
+                  commonTopics: {
+                    type: "array",
+                    items: { type: "string" }
+                  }
+                },
+                required: ["avgWordCount", "commonHeadings", "commonTopics"],
+                additionalProperties: false
+              },
+              lsiKeywords: {
+                type: "array",
+                items: { type: "string" }
+              },
+              internalLinkSuggestions: {
+                type: "array",
+                items: { type: "string" }
+              },
+              externalLinkSuggestions: {
+                type: "array",
+                items: { type: "string" }
+              }
+            },
+            required: ["keyword", "searchIntent", "recommendedWordCount", "recommendedHeadings", "topicsCover", "questionsToAnswer", "competitorAnalysis", "lsiKeywords", "internalLinkSuggestions", "externalLinkSuggestions"],
+            additionalProperties: false
+          }
+        }
+      }
+    });
+
+    const content = response.choices[0]?.message?.content;
+    if (!content) {
+      throw new Error("No response from AI");
+    }
+
+    const result = JSON.parse(typeof content === 'string' ? content : JSON.stringify(content));
+    return result;
+  } catch (error) {
+    console.error("[SEO] Content brief generation error:", error);
+    throw error;
+  }
+}

@@ -1909,6 +1909,104 @@ export const appRouter = router({
       .query(async ({ ctx, input }) => {
         return db.getKeywordGaps(ctx.user.id, input.competitorId, input.limit);
       }),
+
+    // AI Writing Assistant
+    generateContent: protectedProcedure
+      .input(z.object({
+        topic: z.string(),
+        targetKeyword: z.string(),
+        contentType: z.enum(['blog_post', 'product_description', 'landing_page', 'meta_description']),
+        tone: z.enum(['professional', 'casual', 'friendly', 'authoritative']),
+        wordCount: z.number().min(50).max(5000),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const result = await seoService.generateSeoContent({
+          ...input,
+          userId: ctx.user.id,
+        });
+
+        // Guardar en base de datos
+        const saved = await db.createAIGeneratedContent({
+          userId: ctx.user.id,
+          prompt: `Generate ${input.contentType} about "${input.topic}" targeting "${input.targetKeyword}" in ${input.tone} tone (${input.wordCount} words)`,
+          contentType: input.contentType,
+          targetKeyword: input.targetKeyword,
+          tone: input.tone,
+          wordCount: input.wordCount,
+          generatedText: `# ${result.title}\n\n${result.metaDescription}\n\n${result.content}`,
+          seoScore: Math.round(result.seoScore),
+          readabilityScore: Math.round(result.readabilityScore),
+        });
+
+        return saved;
+      }),
+
+    getGeneratedContent: protectedProcedure
+      .query(async ({ ctx }) => {
+        return db.getAIGeneratedContentByUser(ctx.user.id);
+      }),
+
+    getGeneratedContentById: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return db.getAIGeneratedContentById(input.id);
+      }),
+
+    deleteGeneratedContent: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.deleteAIGeneratedContent(input.id);
+        return { success: true };
+      }),
+
+    // Content Brief Generator
+    generateBrief: protectedProcedure
+      .input(z.object({
+        targetKeyword: z.string(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const result = await seoService.generateContentBrief({
+          targetKeyword: input.targetKeyword,
+          userId: ctx.user.id,
+        });
+
+        // Guardar en base de datos
+        const saved = await db.createContentBrief({
+          userId: ctx.user.id,
+          targetKeyword: result.keyword,
+          title: `Content Brief: ${result.keyword}`,
+          targetWordCount: result.recommendedWordCount,
+          searchIntent: result.searchIntent,
+          headings: JSON.stringify(result.recommendedHeadings),
+          questionsToAnswer: JSON.stringify(result.questionsToAnswer),
+          competitorWordCount: result.competitorAnalysis.avgWordCount,
+          competitorHeadings: JSON.stringify(result.competitorAnalysis.commonHeadings),
+          contentGaps: JSON.stringify(result.topicsCover),
+          lsiKeywords: JSON.stringify(result.lsiKeywords),
+          internalLinkSuggestions: JSON.stringify(result.internalLinkSuggestions),
+          externalLinkSuggestions: JSON.stringify(result.externalLinkSuggestions),
+        });
+
+        return saved;
+      }),
+
+    getContentBriefs: protectedProcedure
+      .query(async ({ ctx }) => {
+        return db.getContentBriefsByUser(ctx.user.id);
+      }),
+
+    getContentBriefById: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return db.getContentBriefById(input.id);
+      }),
+
+    deleteContentBrief: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.deleteContentBrief(input.id);
+        return { success: true };
+      }),
   }),
 
   alerts: router({
