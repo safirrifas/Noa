@@ -26,7 +26,9 @@ import RankTracking from "./pages/RankTracking";
 import SiteAudit from "./pages/SiteAudit";
 import CompetitorAnalysis from "./pages/CompetitorAnalysis";
 import BacklinkAnalysis from "./pages/BacklinkAnalysis";
-import ContentAnalyzer from "./pages/ContentAnalyzer";
+import ContentAnalyzer from './pages/ContentAnalyzer';
+import AIWritingAssistant from './pages/AIWritingAssistant';
+import ContentBriefGenerator from './pages/ContentBriefGenerator';
 import CreatorPanel from "./pages/CreatorPanel";
 import Favorites from "./pages/Favorites";
 import Shared from "./pages/Shared";
@@ -57,8 +59,10 @@ function Router() {
       <Route path={"/rank-tracking"} component={RankTracking} />
       <Route path={"/site-audit"} component={SiteAudit} />
       <Route path={"/competitor-analysis"} component={CompetitorAnalysis} />
-      <Route path={"/backlink-analysis"} component={BacklinkAnalysis} />
+       <Route path={"/backlink-analysis"} component={BacklinkAnalysis} />
       <Route path={"/content-analyzer"} component={ContentAnalyzer} />
+      <Route path={"/ai-writing-assistant"} component={AIWritingAssistant} />
+      <Route path={"/content-brief-generator"} component={ContentBriefGenerator} />
       <Route path={"/creator-panel"} component={CreatorPanel} />
       <Route path={"/favorites"} component={Favorites} />
       <Route path={"/dashboard"} component={Dashboard} />

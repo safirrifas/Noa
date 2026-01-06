@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/sidebar";
 import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
-import { Bell, LayoutDashboard, LogOut, PanelLeft, Users, Heart, AlertTriangle, Activity, Moon, Sun, TrendingUp, Search, BarChart3, Link as LinkIcon, FileText } from "lucide-react";
+import { Bell, LayoutDashboard, LogOut, PanelLeft, Users, Heart, AlertTriangle, Activity, Moon, Sun, TrendingUp, Search, BarChart3, Link as LinkIcon, FileText, Sparkles } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation, Link } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
@@ -42,6 +42,8 @@ const menuItems = [
   { icon: BarChart3, label: "Competitor Analysis", path: "/competitor-analysis" },
   { icon: LinkIcon, label: "Backlink Analysis", path: "/backlink-analysis" },
   { icon: FileText, label: "Content Analyzer", path: "/content-analyzer" },
+  { icon: Sparkles, label: "AI Writing Assistant", path: "/ai-writing-assistant" },
+  { icon: FileText, label: "Content Brief Generator", path: "/content-brief-generator" },
   { icon: Heart, label: "Favoritos", path: "/favorites" },
   { icon: Activity, label: "Historial", path: "/activity-history" },
 ];
