@@ -2259,12 +2259,13 @@ export const appRouter = router({
           command: input.command,
           interpretation: plan.interpretation,
           executionPlan: plan,
-          status: 'pending',
+          status: 'pending' as const,
           priority: plan.priority,
           category: plan.category,
           estimatedTime: plan.estimatedTime,
           filesAffected: plan.filesAffected,
           requiresApproval: plan.requiresApproval ? 1 : 0,
+          success: 0,
         });
 
         // Crear log inicial

@@ -749,6 +749,9 @@ export async function createSeoAnalysis(analysis: InsertSeoAnalysis): Promise<Se
   if (!db) throw new Error("Database not available");
 
   const result = await db.insert(seoAnalyses).values(analysis);
+  if (!result || !result[0] || !result[0].insertId) {
+    throw new Error("Failed to insert SEO analysis");
+  }
   const insertedId = Number(result[0].insertId);
   
   const created = await db.select().from(seoAnalyses).where(eq(seoAnalyses.id, insertedId)).limit(1);

@@ -1,0 +1,8 @@
+{
+  "query": "DESCRIBE system_improvements;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway03.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4HNNeB7Sk7rLmrU.b72c44ea45d3 --database 58s4RVrW5QRtSFHuYB8g3c --execute DESCRIBE system_improvements;",
+  "returncode": 1,
+  "logs": [
+    "ERROR 1146 (42S02) at line 1: Table '58s4rvrw5qrtsfhuyb8g3c.system_improvements' doesn't exist"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "query": "CREATE TABLE IF NOT EXISTS `system_improvements` (\n  `id` int AUTO_INCREMENT PRIMARY KEY,\n  `creator_id` varchar(255) NOT NULL,\n  `command` text NOT NULL,\n  `interpretation` text,\n  `execution_plan` json,\n  `status` varchar(50) NOT NULL DEFAULT 'pending',\n  `priority` varchar(20) DEFAULT 'medium',\n  `category` varchar(50),\n  `estimated_time` int,\n  `actual_time` int,\n  `files_affected` json,\n  `changes_applied` json,\n  `rollback_data` json,\n  `success` int DEFAULT 0,\n  `error_message` text,\n  `requires_approval` int DEFAULT 1,\n  `approved_at` timestamp NULL,\n  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `started_at` timestamp NULL,\n  `completed_at` timestamp NULL\n);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway03.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4HNNeB7Sk7rLmrU.b72c44ea45d3 --database 58s4RVrW5QRtSFHuYB8g3c --execute CREATE TABLE IF NOT EXISTS `system_improvements` (\n  `id` int AUTO_INCREMENT PRIMARY KEY,\n  `creator_id` varchar(255) NOT NULL,\n  `command` text NOT NULL,\n  `interpretation` text,\n  `execution_plan` json,\n  `status` varchar(50) NOT NULL DEFAULT 'pending',\n  `priority` varchar(20) DEFAULT 'medium',\n  `category` varchar(50),\n  `estimated_time` int,\n  `actual_time` int,\n  `files_affected` json,\n  `changes_applied` json,\n  `rollback_data` json,\n  `success` int DEFAULT 0,\n  `error_message` text,\n  `requires_approval` int DEFAULT 1,\n  `approved_at` timestamp NULL,\n  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `started_at` timestamp NULL,\n  `completed_at` timestamp NULL\n);",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 537
+}

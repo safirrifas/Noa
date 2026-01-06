@@ -1,0 +1,8 @@
+{
+  "query": "ALTER TABLE `improvement_logs` \nADD COLUMN `step` varchar(100) AFTER `details`,\nADD COLUMN `file_affected` varchar(500) AFTER `step`;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway03.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4HNNeB7Sk7rLmrU.b72c44ea45d3 --database 58s4RVrW5QRtSFHuYB8g3c --execute ALTER TABLE `improvement_logs` \nADD COLUMN `step` varchar(100) AFTER `details`,\nADD COLUMN `file_affected` varchar(500) AFTER `step`;",
+  "returncode": 1,
+  "logs": [
+    "ERROR 1054 (42S22) at line 1: Unknown column 'step' in 'improvement_logs'"
+  ]
+}

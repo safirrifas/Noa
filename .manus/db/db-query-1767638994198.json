@@ -1,0 +1,9 @@
+{
+  "query": "CREATE TABLE IF NOT EXISTS `improvement_logs` (\n  `id` int AUTO_INCREMENT PRIMARY KEY,\n  `improvement_id` int NOT NULL,\n  `log_type` varchar(20) NOT NULL,\n  `message` text NOT NULL,\n  `details` json,\n  `timestamp` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  FOREIGN KEY (`improvement_id`) REFERENCES `system_improvements`(`id`) ON DELETE CASCADE\n);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway03.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4HNNeB7Sk7rLmrU.b72c44ea45d3 --database 58s4RVrW5QRtSFHuYB8g3c --execute CREATE TABLE IF NOT EXISTS `improvement_logs` (\n  `id` int AUTO_INCREMENT PRIMARY KEY,\n  `improvement_id` int NOT NULL,\n  `log_type` varchar(20) NOT NULL,\n  `message` text NOT NULL,\n  `details` json,\n  `timestamp` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  FOREIGN KEY (`improvement_id`) REFERENCES `system_improvements`(`id`) ON DELETE CASCADE\n);",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 773
+}

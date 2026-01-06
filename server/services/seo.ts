@@ -69,7 +69,7 @@ Basa tu análisis en conocimiento general de SEO y tendencias de búsqueda.`;
               competition: { type: "string", enum: ["low", "medium", "high"] },
               cpc: { type: "number" },
               trend: { type: "string", enum: ["rising", "stable", "falling"] },
-              ranking: { type: ["number", "null"] },
+              ranking: { type: "number" },
               relatedKeywords: {
                 type: "array",
                 items: { type: "string" }
@@ -95,6 +95,12 @@ Basa tu análisis en conocimiento general de SEO y tendencias de búsqueda.`;
         }
       }
     });
+
+    console.log("[SEO] LLM Response:", JSON.stringify(response, null, 2));
+
+    if (!response || !response.choices || response.choices.length === 0) {
+      throw new Error("Invalid response from LLM: no choices returned");
+    }
 
     const content = response.choices[0]?.message?.content;
     if (!content) {
