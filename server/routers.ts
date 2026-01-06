@@ -16,6 +16,60 @@ export const appRouter = router({
   
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
+    
+    login: publicProcedure
+      .input(z.object({
+        email: z.string().email(),
+        password: z.string().min(8),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const user = await db.getUserByEmail(input.email);
+        if (!user) {
+          throw new TRPCError({ code: "UNAUTHORIZED", message: "Email o contraseña incorrectos" });
+        }
+        
+        // Verificar contraseña (en producción usar bcrypt)
+        const bcrypt = await import('bcryptjs');
+        const isValid = await bcrypt.compare(input.password, user.passwordHash || '');
+        if (!isValid) {
+          throw new TRPCError({ code: "UNAUTHORIZED", message: "Email o contraseña incorrectos" });
+        }
+        
+        // Actualizar última sesión
+        await db.updateUserLastSignIn(user.id);
+        
+        // Crear sesión (implementar según tu sistema de sesiones)
+        return { success: true, user: { id: user.id, email: user.email, name: user.name } };
+      }),
+    
+    register: publicProcedure
+      .input(z.object({
+        name: z.string().min(1).max(255),
+        email: z.string().email(),
+        password: z.string().min(8),
+      }))
+      .mutation(async ({ input }) => {
+        // Verificar si el email ya existe
+        const existing = await db.getUserByEmail(input.email);
+        if (existing) {
+          throw new TRPCError({ code: "CONFLICT", message: "Este email ya está registrado" });
+        }
+        
+        // Hash de contraseña
+        const bcrypt = await import('bcryptjs');
+        const passwordHash = await bcrypt.hash(input.password, 10);
+        
+        // Crear usuario
+        const user = await db.createUser({
+          name: input.name,
+          email: input.email,
+          passwordHash,
+          role: 'user', // Por defecto, rol de usuario
+        });
+        
+        return { success: true, user: { id: user.id, email: user.email, name: user.name } };
+      }),
+    
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
@@ -2555,6 +2609,58 @@ export const appRouter = router({
             message: `Error al revertir mejora: ${error instanceof Error ? error.message : 'Error desconocido'}` 
           });
         }
+      }),
+  }),
+
+  // ============ ADMIN ROUTER ============
+  admin: router({
+    listUsers: protectedProcedure.query(async ({ ctx }) => {
+      // Solo el creador puede listar usuarios
+      if (ctx.user.email !== process.env.OWNER_OPEN_ID) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Solo el creador puede acceder a esta función" });
+      }
+      return db.getAllUsers();
+    }),
+
+    deleteUser: protectedProcedure
+      .input(z.object({ userId: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        // Solo el creador puede eliminar usuarios
+        if (ctx.user.email !== process.env.OWNER_OPEN_ID) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Solo el creador puede eliminar usuarios" });
+        }
+        
+        // No permitir eliminar al creador
+        const userToDelete = await db.getUserById(input.userId);
+        if (userToDelete?.email === process.env.OWNER_OPEN_ID) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "No puedes eliminar al creador" });
+        }
+        
+        await db.deleteUser(input.userId);
+        return { success: true };
+      }),
+
+    toggleUserRole: protectedProcedure
+      .input(z.object({ userId: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        // Solo el creador puede cambiar roles
+        if (ctx.user.email !== process.env.OWNER_OPEN_ID) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Solo el creador puede cambiar roles" });
+        }
+        
+        const user = await db.getUserById(input.userId);
+        if (!user) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Usuario no encontrado" });
+        }
+        
+        // No permitir cambiar rol del creador
+        if (user.email === process.env.OWNER_OPEN_ID) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "No puedes cambiar el rol del creador" });
+        }
+        
+        const newRole = user.role === 'admin' ? 'user' : 'admin';
+        await db.updateUserRole(input.userId, newRole);
+        return { success: true };
       }),
   }),
 });

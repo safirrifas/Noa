@@ -1006,3 +1006,44 @@
 - [ ] Usar auto-ejecución para implementar Fase 4
 - [ ] Usar auto-ejecución para implementar análisis por lotes
 - [ ] Usar auto-ejecución para implementar integraciones Google
+
+
+## Instalación en Servidor Privado - Nueva Fase
+
+### Fase 1: Sistema de Sincronización Git y Multi-Entorno
+- [x] Inicializar repositorio Git en el proyecto
+- [x] Crear archivo .gitignore completo
+- [x] Configurar variables de entorno por ambiente (local, servidor, producción)
+- [x] Crear archivo de configuración multi-entorno (config.ts)
+- [ ] Documentar flujo de sincronización Git
+
+### Fase 2: Autenticación Multi-Usuario
+- [x] Implementar sistema de registro de usuarios
+- [x] Crear página de login/registro
+- [x] Implementar roles avanzados (creator, admin, user)
+- [x] Crear middleware de verificación de roles
+- [x] Implementar panel de administración de usuarios (solo creador)
+- [x] Agregar gestión de permisos por usuario
+
+### Fase 3: Scripts de Despliegue Automático
+- [x] Crear script de despliegue para servidor (deploy.sh)
+- [x] Configurar PM2 para gestión de procesos
+- [x] Crear configuración de Nginx como reverse proxy
+- [x] Implementar webhooks para despliegue automático desde Git
+- [x] Crear script de rollback automático
+- [x] Documentar proceso de despliegue
+
+### Fase 4: Base de Datos para Servidor
+- [x] Documentar configuración de MySQL/TiDB en servidor
+- [x] Crear script de migración de datos local a servidor
+- [x] Implementar sistema de backup automático
+- [x] Configurar replicación de BD (opcional)
+- [x] Documentar estrategia de sincronización de datos
+
+### Fase 5: Documentación y Entrega
+- [x] Crear INSTALACION_SERVIDOR.md con guía completa
+- [x] Documentar configuración de DNS y SSL
+- [x] Crear checklist de seguridad para servidor
+- [x] Documentar flujo de trabajo: local → Git → servidor
+- [x] Crear guía de troubleshooting para servidor
+- [x] Preparar paquete final con todos los archivos
