@@ -889,3 +889,140 @@ export const improvementLogs = mysqlTable("improvement_logs", {
 
 export type ImprovementLog = typeof improvementLogs.$inferSelect;
 export type InsertImprovementLog = typeof improvementLogs.$inferInsert;
+
+// ============================================
+// NOABOT - WEB SCRAPING INTELIGENTE
+// ============================================
+
+export const noabotCrawls = mysqlTable("noabot_crawls", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  projectId: int("project_id"),
+
+  startUrl: text("start_url").notNull(),
+  config: json("config"),
+
+  status: varchar("status", { length: 20 }).notNull().default("pending"), // pending, running, completed, failed
+  totalPages: int("total_pages"),
+  pagesData: json("pages_data"), // Datos de páginas crawleadas (limitado)
+  sitemap: json("sitemap"), // URLs del sitemap generado
+  stats: json("stats"), // Estadísticas del crawl
+  errors: json("errors"),
+
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  completedAt: timestamp("completed_at"),
+}, (table) => ({
+  userIdIdx: index("noabot_crawls_user_id_idx").on(table.userId),
+  statusIdx: index("noabot_crawls_status_idx").on(table.status),
+}));
+
+export type NoaBotCrawl = typeof noabotCrawls.$inferSelect;
+export type InsertNoaBotCrawl = typeof noabotCrawls.$inferInsert;
+
+export const noabotExtractions = mysqlTable("noabot_extractions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  projectId: int("project_id"),
+
+  url: text("url").notNull(),
+  schema: varchar("schema", { length: 100 }),
+  data: json("data").notNull(),
+  confidence: int("confidence"), // 0-100
+
+  status: varchar("status", { length: 20 }).notNull().default("completed"),
+  errors: json("errors"),
+
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  userIdIdx: index("noabot_extractions_user_id_idx").on(table.userId),
+}));
+
+export type NoaBotExtraction = typeof noabotExtractions.$inferSelect;
+export type InsertNoaBotExtraction = typeof noabotExtractions.$inferInsert;
+
+export const noabotMonitors = mysqlTable("noabot_monitors", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  projectId: int("project_id"),
+
+  url: text("url").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  checkInterval: int("check_interval").notNull().default(60), // minutos
+  config: json("config"),
+
+  status: varchar("status", { length: 20 }).notNull().default("active"), // active, paused, deleted
+  lastSnapshot: json("last_snapshot"),
+  lastChecked: timestamp("last_checked"),
+  changesDetected: int("changes_detected").default(0),
+
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  userIdIdx: index("noabot_monitors_user_id_idx").on(table.userId),
+  statusIdx: index("noabot_monitors_status_idx").on(table.status),
+}));
+
+export type NoaBotMonitor = typeof noabotMonitors.$inferSelect;
+export type InsertNoaBotMonitor = typeof noabotMonitors.$inferInsert;
+
+export const noabotMonitorAlerts = mysqlTable("noabot_monitor_alerts", {
+  id: int("id").autoincrement().primaryKey(),
+  monitorId: int("monitor_id").notNull(),
+  userId: int("user_id").notNull(),
+
+  changes: json("changes").notNull(),
+  severity: varchar("severity", { length: 20 }).notNull(), // low, medium, high
+  acknowledged: int("acknowledged").default(0),
+
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  monitorIdIdx: index("noabot_alerts_monitor_id_idx").on(table.monitorId),
+  userIdIdx: index("noabot_alerts_user_id_idx").on(table.userId),
+}));
+
+export type NoaBotMonitorAlert = typeof noabotMonitorAlerts.$inferSelect;
+export type InsertNoaBotMonitorAlert = typeof noabotMonitorAlerts.$inferInsert;
+
+export const noabotAnalyses = mysqlTable("noabot_analyses", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  projectId: int("project_id"),
+
+  url: text("url").notNull(),
+  contentType: varchar("content_type", { length: 50 }),
+  language: varchar("language", { length: 10 }),
+  sentiment: varchar("sentiment", { length: 20 }),
+  qualityScore: int("quality_score"),
+  topics: json("topics"),
+  summary: text("summary"),
+  fullAnalysis: json("full_analysis"),
+
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+  userIdIdx: index("noabot_analyses_user_id_idx").on(table.userId),
+}));
+
+export type NoaBotAnalysis = typeof noabotAnalyses.$inferSelect;
+export type InsertNoaBotAnalysis = typeof noabotAnalyses.$inferInsert;
+
+// ============================================
+// GOOGLE API TOKENS
+// ============================================
+
+export const googleTokens = mysqlTable("google_tokens", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull().unique(),
+
+  accessToken: text("access_token").notNull(),
+  refreshToken: text("refresh_token").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  scope: text("scope"),
+
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  userIdIdx: index("google_tokens_user_id_idx").on(table.userId),
+}));
+
+export type GoogleToken = typeof googleTokens.$inferSelect;
+export type InsertGoogleToken = typeof googleTokens.$inferInsert;

@@ -32,7 +32,13 @@ import {
   improvementLogs, InsertImprovementLog, ImprovementLog,
   aiGeneratedContent, InsertAIGeneratedContent, AIGeneratedContent,
   contentBriefs, InsertContentBrief, ContentBrief,
-  keywordGaps, InsertKeywordGap, KeywordGap
+  keywordGaps, InsertKeywordGap, KeywordGap,
+  noabotCrawls, InsertNoaBotCrawl, NoaBotCrawl,
+  noabotExtractions, InsertNoaBotExtraction, NoaBotExtraction,
+  noabotMonitors, InsertNoaBotMonitor, NoaBotMonitor,
+  noabotMonitorAlerts, InsertNoaBotMonitorAlert, NoaBotMonitorAlert,
+  noabotAnalyses, InsertNoaBotAnalysis, NoaBotAnalysis,
+  googleTokens, InsertGoogleToken, GoogleToken
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -1859,4 +1865,180 @@ export async function deleteKeywordGap(id: number) {
   const db = await getDb();
   if (!db) throw new Error('Database not initialized');
   await db.delete(keywordGaps).where(eq(keywordGaps.id, id));
+}
+
+// ============================================
+// NOABOT CRAWL HELPERS
+// ============================================
+
+export async function createNoaBotCrawl(data: InsertNoaBotCrawl) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const result = await db.insert(noabotCrawls).values(data);
+  return { insertId: Number(result[0].insertId) };
+}
+
+export async function updateNoaBotCrawl(id: number, data: Partial<InsertNoaBotCrawl>) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  await db.update(noabotCrawls).set(data).where(eq(noabotCrawls.id, id));
+}
+
+export async function getNoaBotCrawlById(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const result = await db.select().from(noabotCrawls).where(eq(noabotCrawls.id, id));
+  return result[0] || null;
+}
+
+export async function getNoaBotCrawlsByUser(userId: number, projectId?: number, limit = 50) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const conditions = [eq(noabotCrawls.userId, userId)];
+  if (projectId) conditions.push(eq(noabotCrawls.projectId, projectId));
+  return await db.select().from(noabotCrawls)
+    .where(and(...conditions))
+    .orderBy(desc(noabotCrawls.createdAt))
+    .limit(limit);
+}
+
+// ============================================
+// NOABOT EXTRACTION HELPERS
+// ============================================
+
+export async function createNoaBotExtraction(data: InsertNoaBotExtraction) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const result = await db.insert(noabotExtractions).values(data);
+  return { insertId: Number(result[0].insertId) };
+}
+
+export async function getNoaBotExtractionsByUser(userId: number, projectId?: number, limit = 50) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const conditions = [eq(noabotExtractions.userId, userId)];
+  if (projectId) conditions.push(eq(noabotExtractions.projectId, projectId));
+  return await db.select().from(noabotExtractions)
+    .where(and(...conditions))
+    .orderBy(desc(noabotExtractions.createdAt))
+    .limit(limit);
+}
+
+// ============================================
+// NOABOT MONITOR HELPERS
+// ============================================
+
+export async function createNoaBotMonitor(data: InsertNoaBotMonitor) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const result = await db.insert(noabotMonitors).values(data);
+  return { insertId: Number(result[0].insertId) };
+}
+
+export async function updateNoaBotMonitor(id: number, data: Partial<InsertNoaBotMonitor>) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  await db.update(noabotMonitors).set(data).where(eq(noabotMonitors.id, id));
+}
+
+export async function getNoaBotMonitorById(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const result = await db.select().from(noabotMonitors).where(eq(noabotMonitors.id, id));
+  return result[0] || null;
+}
+
+export async function getNoaBotMonitorsByUser(userId: number, projectId?: number) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const conditions = [eq(noabotMonitors.userId, userId), eq(noabotMonitors.status, 'active')];
+  if (projectId) conditions.push(eq(noabotMonitors.projectId, projectId));
+  return await db.select().from(noabotMonitors)
+    .where(and(...conditions))
+    .orderBy(desc(noabotMonitors.createdAt));
+}
+
+export async function deleteNoaBotMonitor(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  await db.update(noabotMonitors).set({ status: 'deleted' }).where(eq(noabotMonitors.id, id));
+}
+
+// ============================================
+// NOABOT MONITOR ALERT HELPERS
+// ============================================
+
+export async function createNoaBotMonitorAlert(data: InsertNoaBotMonitorAlert) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const result = await db.insert(noabotMonitorAlerts).values(data);
+  return { insertId: Number(result[0].insertId) };
+}
+
+export async function getNoaBotMonitorAlertsByUser(userId: number, monitorId?: number, limit = 50) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const conditions = [eq(noabotMonitorAlerts.userId, userId)];
+  if (monitorId) conditions.push(eq(noabotMonitorAlerts.monitorId, monitorId));
+  return await db.select().from(noabotMonitorAlerts)
+    .where(and(...conditions))
+    .orderBy(desc(noabotMonitorAlerts.createdAt))
+    .limit(limit);
+}
+
+// ============================================
+// NOABOT ANALYSIS HELPERS
+// ============================================
+
+export async function createNoaBotAnalysis(data: InsertNoaBotAnalysis) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const result = await db.insert(noabotAnalyses).values(data);
+  return { insertId: Number(result[0].insertId) };
+}
+
+export async function getNoaBotAnalysesByUser(userId: number, projectId?: number, limit = 50) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const conditions = [eq(noabotAnalyses.userId, userId)];
+  if (projectId) conditions.push(eq(noabotAnalyses.projectId, projectId));
+  return await db.select().from(noabotAnalyses)
+    .where(and(...conditions))
+    .orderBy(desc(noabotAnalyses.createdAt))
+    .limit(limit);
+}
+
+// ============================================
+// GOOGLE TOKENS HELPERS
+// ============================================
+
+export async function saveGoogleTokens(data: { userId: number } & Omit<InsertGoogleToken, 'id'>) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+
+  // Upsert - actualizar si existe, insertar si no
+  const existing = await getGoogleTokensByUser(data.userId);
+  if (existing) {
+    await db.update(googleTokens).set({
+      accessToken: data.accessToken,
+      refreshToken: data.refreshToken,
+      expiresAt: data.expiresAt,
+      scope: data.scope,
+    }).where(eq(googleTokens.userId, data.userId));
+  } else {
+    await db.insert(googleTokens).values(data);
+  }
+}
+
+export async function getGoogleTokensByUser(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  const result = await db.select().from(googleTokens).where(eq(googleTokens.userId, userId));
+  return result[0] || null;
+}
+
+export async function deleteGoogleTokens(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error('Database not initialized');
+  await db.delete(googleTokens).where(eq(googleTokens.userId, userId));
 }

@@ -32,6 +32,8 @@ import { searchRouter } from "./search";
 import { exportRouter } from "./export";
 import { autoImprovementRouter } from "./autoImprovement";
 import { adminRouter } from "./admin";
+import { noabotRouter } from "./noabot";
+import { googleApisRouter } from "./googleApis";
 
 /**
  * Router principal de la aplicación
@@ -115,6 +117,12 @@ export const appRouter = router({
 
   // Administración (solo creador)
   admin: adminRouter,
+
+  // NoaBot - Web scraping inteligente
+  noabot: noabotRouter,
+
+  // Google APIs (Ads, Search Console, Trends, Analytics)
+  google: googleApisRouter,
 });
 
 // Exportar tipo del router para el cliente
