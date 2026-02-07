@@ -12,6 +12,44 @@ import { promisify } from 'util';
 
 const execAsync = promisify(exec);
 
+/**
+ * Detecta la raíz del proyecto dinámicamente
+ * Prioriza: variable de entorno > process.cwd() > detección automática
+ */
+function getProjectRoot(): string {
+  // 1. Variable de entorno explícita
+  if (process.env.NOA_PROJECT_ROOT) {
+    return process.env.NOA_PROJECT_ROOT;
+  }
+
+  // 2. Usar directorio de trabajo actual
+  const cwd = process.cwd();
+
+  // 3. Si estamos en un subdirectorio, buscar la raíz del proyecto
+  // La raíz tiene package.json con "name": "noa"
+  let currentDir = __dirname;
+  while (currentDir !== path.dirname(currentDir)) {
+    const packagePath = path.join(currentDir, 'package.json');
+    try {
+      // Verificación síncrona para inicialización
+      const exists = require('fs').existsSync(packagePath);
+      if (exists) {
+        const pkg = JSON.parse(require('fs').readFileSync(packagePath, 'utf-8'));
+        if (pkg.name === 'noa' || pkg.name === '@noa/app') {
+          return currentDir;
+        }
+      }
+    } catch {
+      // Continuar buscando
+    }
+    currentDir = path.dirname(currentDir);
+  }
+
+  return cwd;
+}
+
+const PROJECT_ROOT = getProjectRoot();
+
 export interface ImprovementPlan {
   interpretation: string;
   category: 'feature' | 'bugfix' | 'optimization' | 'security' | 'ui' | 'backend';
@@ -33,7 +71,6 @@ export interface ImprovementStep {
   verification: string; // Cómo verificar que el cambio funcionó
 }
 
-const PROJECT_ROOT = '/home/ubuntu/noa';
 
 /**
  * Interpreta un comando en lenguaje natural y genera un plan de mejora
@@ -189,20 +226,28 @@ export async function executePlan(plan: ImprovementPlan): Promise<{
     // 3. Si hay cambios en schema.ts, ejecutar migraciones
     if (plan.filesAffected.some(f => f.includes('schema.ts'))) {
       try {
-        await execAsync('cd /home/ubuntu/noa && pnpm db:push', { timeout: 30000 });
+        await execAsync(`cd "${PROJECT_ROOT}" && pnpm db:push`, {
+          timeout: 30000,
+          cwd: PROJECT_ROOT
+        });
         result.filesModified.push('database_migration');
       } catch (error) {
-        result.errors.push('Error al ejecutar migraciones de base de datos');
+        const errorMsg = error instanceof Error ? error.message : 'Error desconocido';
+        result.errors.push(`Error al ejecutar migraciones de base de datos: ${errorMsg}`);
       }
     }
 
     // 4. Si hay cambios en package.json, instalar dependencias
     if (plan.filesAffected.some(f => f.includes('package.json'))) {
       try {
-        await execAsync('cd /home/ubuntu/noa && pnpm install', { timeout: 60000 });
+        await execAsync(`cd "${PROJECT_ROOT}" && pnpm install`, {
+          timeout: 60000,
+          cwd: PROJECT_ROOT
+        });
         result.filesModified.push('dependencies_installed');
       } catch (error) {
-        result.errors.push('Error al instalar dependencias');
+        const errorMsg = error instanceof Error ? error.message : 'Error desconocido';
+        result.errors.push(`Error al instalar dependencias: ${errorMsg}`);
       }
     }
 
@@ -242,39 +287,88 @@ async function executeStep(step: ImprovementStep): Promise<void> {
 }
 
 /**
+ * Valida que una ruta esté dentro del proyecto y sea segura
+ */
+function validateFilePath(filePath: string): void {
+  const normalizedPath = path.normalize(filePath);
+  const normalizedRoot = path.normalize(PROJECT_ROOT);
+
+  // Prevenir path traversal
+  if (!normalizedPath.startsWith(normalizedRoot)) {
+    throw new Error(`Ruta fuera del proyecto no permitida: ${filePath}`);
+  }
+
+  // Prevenir acceso a archivos del core
+  const relativePath = path.relative(normalizedRoot, normalizedPath);
+  if (relativePath.startsWith('server/_core')) {
+    throw new Error(`No se permite modificar archivos del core: ${filePath}`);
+  }
+
+  // Prevenir acceso a archivos de configuración sensibles
+  const sensitiveFiles = ['.env', '.env.local', '.env.production', 'credentials.json', 'private.key'];
+  const basename = path.basename(normalizedPath);
+  if (sensitiveFiles.includes(basename)) {
+    throw new Error(`No se permite modificar archivos sensibles: ${filePath}`);
+  }
+}
+
+/**
  * Crea un nuevo archivo con contenido
  */
 async function createFile(filePath: string, content: string): Promise<void> {
+  // Validar ruta antes de crear
+  validateFilePath(filePath);
+
   // Crear directorio si no existe
   const dir = path.dirname(filePath);
   await fs.mkdir(dir, { recursive: true });
-  
+
   // Escribir archivo
   await fs.writeFile(filePath, content, 'utf-8');
 }
 
 /**
  * Modifica un archivo existente
+ * Soporta formato BUSCAR/REEMPLAZAR o reemplazo completo del contenido
  */
 async function modifyFile(filePath: string, changes: string): Promise<void> {
+  // Validar que el archivo está dentro del proyecto
+  const normalizedPath = path.normalize(filePath);
+  const normalizedRoot = path.normalize(PROJECT_ROOT);
+  if (!normalizedPath.startsWith(normalizedRoot)) {
+    throw new Error(`Ruta de archivo fuera del proyecto: ${filePath}`);
+  }
+
   // Leer contenido actual
   const currentContent = await fs.readFile(filePath, 'utf-8');
-  
+
   // Aplicar cambios
   let newContent = currentContent;
-  
+
   // Si el cambio usa formato BUSCAR/REEMPLAZAR
   if (changes.includes('BUSCAR:') && changes.includes('REEMPLAZAR:')) {
-    const parts = changes.split('REEMPLAZAR:');
-    const searchPart = parts[0].replace('BUSCAR:', '').trim();
-    const replacePart = parts[1].trim();
-    
-    newContent = currentContent.replace(searchPart, replacePart);
+    // Puede haber múltiples bloques BUSCAR/REEMPLAZAR separados por ---
+    const blocks = changes.split(/\n---\n/).filter(block => block.trim());
+
+    for (const block of blocks) {
+      if (block.includes('BUSCAR:') && block.includes('REEMPLAZAR:')) {
+        const parts = block.split('REEMPLAZAR:');
+        const searchPart = parts[0].replace('BUSCAR:', '').trim();
+        const replacePart = parts[1].trim();
+
+        // Usar split/join para reemplazar TODAS las ocurrencias (más seguro que replaceAll)
+        const occurrences = newContent.split(searchPart).length - 1;
+        if (occurrences === 0) {
+          console.warn(`[AutoImprovement] Advertencia: No se encontró el texto a buscar en ${filePath}`);
+        }
+        newContent = newContent.split(searchPart).join(replacePart);
+      }
+    }
   } else {
     // Si no, reemplazar todo el contenido
     newContent = changes;
   }
-  
+
   // Escribir nuevo contenido
   await fs.writeFile(filePath, newContent, 'utf-8');
 }
@@ -283,6 +377,9 @@ async function modifyFile(filePath: string, changes: string): Promise<void> {
  * Elimina un archivo
  */
 async function deleteFile(filePath: string): Promise<void> {
+  // Validar ruta antes de eliminar
+  validateFilePath(filePath);
+
   await fs.unlink(filePath);
 }
 
@@ -336,36 +433,102 @@ export async function rollbackChanges(rollbackData: Record<string, string>): Pro
 /**
  * Valida que un plan de mejora sea seguro de ejecutar
  */
-export function validatePlan(plan: ImprovementPlan): { valid: boolean; errors: string[] } {
+export function validatePlan(plan: ImprovementPlan): { valid: boolean; errors: string[]; warnings: string[] } {
   const errors: string[] = [];
+  const warnings: string[] = [];
 
   // Verificar que no se modifiquen archivos del core
-  const coreFiles = plan.filesAffected.filter(f => f.includes('server/_core/'));
+  const coreFiles = plan.filesAffected.filter(f => f.includes('server/_core/') || f.includes('_core/'));
   if (coreFiles.length > 0) {
     errors.push(`No se pueden modificar archivos del core: ${coreFiles.join(', ')}`);
   }
 
   // Verificar que no haya pasos de eliminación de tablas
-  const dangerousSteps = plan.steps.filter(s => 
+  const dangerousSteps = plan.steps.filter(s =>
     s.action === 'delete' && s.file.includes('schema.ts')
   );
   if (dangerousSteps.length > 0) {
     errors.push('No se pueden eliminar tablas de base de datos');
   }
 
-  // Verificar que todos los archivos tengan rutas válidas
-  const invalidPaths = plan.filesAffected.filter(f => 
-    !f.startsWith('client/') && 
-    !f.startsWith('server/') && 
-    !f.startsWith('drizzle/') &&
-    !f.startsWith('shared/')
+  // Verificar archivos sensibles
+  const sensitivePatterns = ['.env', 'credentials', 'private.key', 'secret', '.pem'];
+  const sensitiveFiles = plan.filesAffected.filter(f =>
+    sensitivePatterns.some(pattern => f.toLowerCase().includes(pattern))
   );
+  if (sensitiveFiles.length > 0) {
+    errors.push(`No se pueden modificar archivos sensibles: ${sensitiveFiles.join(', ')}`);
+  }
+
+  // Verificar rutas válidas (prevenir path traversal)
+  const pathTraversalPatterns = ['../', '..\\', '~/', '/etc/', '/usr/', '/var/'];
+  const traversalPaths = plan.filesAffected.filter(f =>
+    pathTraversalPatterns.some(pattern => f.includes(pattern))
+  );
+  if (traversalPaths.length > 0) {
+    errors.push(`Rutas con path traversal detectadas: ${traversalPaths.join(', ')}`);
+  }
+
+  // Verificar que todos los archivos tengan rutas válidas dentro del proyecto
+  const validPrefixes = ['client/', 'server/', 'drizzle/', 'shared/', 'public/', 'scripts/'];
+  const invalidPaths = plan.filesAffected.filter(f => {
+    const normalized = f.replace(/^\/+/, '').replace(/\\/g, '/');
+    return !validPrefixes.some(prefix => normalized.startsWith(prefix));
+  });
   if (invalidPaths.length > 0) {
-    errors.push(`Rutas de archivo inválidas: ${invalidPaths.join(', ')}`);
+    errors.push(`Rutas de archivo inválidas (deben estar en ${validPrefixes.join(', ')}): ${invalidPaths.join(', ')}`);
+  }
+
+  // Advertencias para cambios de alto riesgo
+  if (plan.filesAffected.some(f => f.includes('schema.ts'))) {
+    warnings.push('Este plan modifica el esquema de base de datos. Se ejecutará db:push automáticamente.');
+  }
+
+  if (plan.filesAffected.some(f => f.includes('package.json'))) {
+    warnings.push('Este plan modifica dependencias. Se ejecutará pnpm install automáticamente.');
+  }
+
+  if (plan.category === 'security' || plan.priority === 'critical') {
+    warnings.push('Este plan tiene alto impacto. Se recomienda revisión manual antes de aplicar.');
+  }
+
+  // Verificar que cada paso tenga información completa
+  for (const step of plan.steps) {
+    if (!step.file || step.file.trim() === '') {
+      errors.push(`Paso ${step.stepNumber}: Falta especificar el archivo`);
+    }
+    if (!step.changes || step.changes.trim() === '') {
+      errors.push(`Paso ${step.stepNumber}: Falta especificar los cambios`);
+    }
   }
 
   return {
     valid: errors.length === 0,
-    errors
+    errors,
+    warnings
   };
+}
+
+/**
+ * Obtiene información del proyecto para diagnóstico
+ */
+export function getProjectInfo(): {
+  root: string;
+  detected: boolean;
+  packageName?: string;
+} {
+  try {
+    const packagePath = path.join(PROJECT_ROOT, 'package.json');
+    const pkg = JSON.parse(require('fs').readFileSync(packagePath, 'utf-8'));
+    return {
+      root: PROJECT_ROOT,
+      detected: true,
+      packageName: pkg.name
+    };
+  } catch {
+    return {
+      root: PROJECT_ROOT,
+      detected: false
+    };
+  }
 }

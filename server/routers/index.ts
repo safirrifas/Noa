@@ -34,6 +34,7 @@ import { autoImprovementRouter } from "./autoImprovement";
 import { adminRouter } from "./admin";
 import { noabotRouter } from "./noabot";
 import { googleApisRouter } from "./googleApis";
+import { deploymentRouter } from "./deployment";
 
 /**
  * Router principal de la aplicación
@@ -123,6 +124,9 @@ export const appRouter = router({
 
   // Google APIs (Ads, Search Console, Trends, Analytics)
   google: googleApisRouter,
+
+  // Despliegue y gestión del servidor
+  deployment: deploymentRouter,
 });
 
 // Exportar tipo del router para el cliente

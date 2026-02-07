@@ -35,6 +35,8 @@ import Shared from "./pages/Shared";
 import Alerts from "./pages/Alerts";
 import ActivityHistory from "./pages/ActivityHistory";
 import Dashboard from "./pages/Dashboard";
+import NoaBot from "./pages/NoaBot";
+import Deployment from "./pages/Deployment";
 
 function Router() {
   return (
@@ -69,6 +71,8 @@ function Router() {
       <Route path={"/alerts"} component={Alerts} />
       <Route path={"/shared"} component={Shared} />
       <Route path={"/activity-history"} component={ActivityHistory} />
+      <Route path={"/noabot"} component={NoaBot} />
+      <Route path={"/deployment"} component={Deployment} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
     </Switch>

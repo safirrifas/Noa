@@ -39,6 +39,11 @@ export const autoImprovementRouter = router({
         });
       }
 
+      // Log de advertencias si existen
+      if (validation.warnings && validation.warnings.length > 0) {
+        console.log("[AutoImprovement] Advertencias:", validation.warnings.join("; "));
+      }
+
       const improvement = await db.createSystemImprovement({
         creatorId: ctx.user.openId,
         command: input.command,
